@@ -1,58 +1,60 @@
-# 落墨 Inkfall
+# Inkfall 落墨
 
-**简体中文** | [English](README.en.md)
+**English** | [简体中文](README.zh-CN.md)
 
-macOS 和 Windows 上的 Markdown 阅读和编辑器。能写、能画，macOS 上还能说。
+A Markdown viewer and editor for macOS and Windows. Write it, draw it or, on macOS, say it.
 
-## 功能
+The app's interface is currently in Simplified Chinese only.
 
-- **边写边看**：编辑、分栏、阅读三种模式，支持表格、任务列表、脚注、代码高亮、数学公式和 Mermaid 图表
-- **画图转 Mermaid**：手绘或拖出图形和箭头，自动转成 Mermaid 流程图插入文档，之后还能继续编辑
-- **语音输入**（仅 macOS）：使用苹果自带的语音识别，自动去掉口头语并整理成 Markdown
-- **字数统计**：字数统计面板和字数目标
-- **文件管理**：多标签页、文件夹侧边栏、快速打开、全文搜索，重新打开时恢复上次的标签和未保存内容
-- **导出**：PDF、HTML，或复制为富文本
-- **专注写作**：专注模式、打字机模式、深色主题
+## Features
 
-## 下载
+- **Live preview**: edit, split and reading modes, with tables, task lists, footnotes, syntax highlighting, math and Mermaid diagrams
+- **Drawing to Mermaid**: sketch or drag shapes and arrows, insert them as a Mermaid flowchart, and edit the drawing again later
+- **Voice input** (macOS only): uses Apple's built-in speech recognition, removes filler words and tidies the result into Markdown
+- **Word count**: a statistics panel and a word goal
+- **Files**: tabs, folder sidebar, quick open and folder search; tabs and unsaved text come back when you reopen the app
+- **Export**: PDF, HTML, or copy as rich text
+- **Focused writing**: focus mode, typewriter mode and a dark theme
 
-到 [Releases](https://github.com/wzhang68/Inkfall/releases/latest) 下载安装包：
+## Download
 
-| 系统 | 要求 | 文件 |
+Get the installer from [Releases](https://github.com/wzhang68/Inkfall/releases/latest):
+
+| System | Requirements | File |
 | --- | --- | --- |
-| macOS | 13 或更高版本，Apple 芯片 | `Inkfall-*-mac-arm64.dmg` |
-| Windows | 64 位（尚未在真机上测试） | `Inkfall-*-windows-x64-setup.exe` |
+| macOS | 13 or later, Apple silicon | `Inkfall-*-mac-arm64.dmg` |
+| Windows | 64-bit (not yet tested on a real PC) | `Inkfall-*-windows-x64-setup.exe` |
 
-安装包没有开发者签名，第一次打开会被系统拦住：
+The installers are not signed with a developer certificate, so the system blocks the first launch:
 
-- **macOS**：先双击一次，再到“系统设置 → 隐私与安全性”点“仍要打开”。
-- **Windows**：点“更多信息”，再点“仍要运行”。
+- **macOS**: double-click the app once, then go to System Settings → Privacy & Security and click **Open Anyway**.
+- **Windows**: click **More info**, then **Run anyway**.
 
-## 架构
+## Architecture
 
 ```mermaid
 flowchart TB
-  subgraph renderer["界面（渲染进程，React）"]
-    app["app<br/>标签、保存、会话"]
+  subgraph renderer["Interface (renderer process, React)"]
+    app["app<br/>tabs, saving, session"]
     editor["editor<br/>CodeMirror 6"]
-    preview["preview<br/>markdown-it、KaTeX、Mermaid"]
-    diagram["diagram<br/>画图转 Mermaid"]
+    preview["preview<br/>markdown-it, KaTeX, Mermaid"]
+    diagram["diagram<br/>drawing to Mermaid"]
     app --> editor
     app --> preview
     app --> diagram
   end
-  preload["preload<br/>安全接口"]
-  subgraph main["主进程（Electron）"]
-    ipc["ipc<br/>请求处理和权限检查"]
-    files["文件读写和监听"]
-    exporter["导出 PDF、HTML"]
-    voice["语音控制"]
+  preload["preload<br/>safe API"]
+  subgraph main["Main process (Electron)"]
+    ipc["ipc<br/>requests and access checks"]
+    files["file access and watching"]
+    exporter["PDF and HTML export"]
+    voice["voice control"]
     ipc --> files
     ipc --> exporter
     ipc --> voice
   end
-  disk[("本地文件")]
-  speech["Swift 语音程序<br/>仅 macOS"]
+  disk[("Local files")]
+  speech["Swift speech helper<br/>macOS only"]
   app <--> preload
   preload <--> ipc
   files <--> disk
@@ -60,27 +62,27 @@ flowchart TB
   voice <--> speech
 ```
 
-界面不能直接访问文件，所有读写都经过 preload 交给主进程检查和执行。
+The interface cannot touch files directly. Every read and write goes through preload to the main process, which checks and performs it.
 
-| 目录 | 内容 |
+| Folder | Contents |
 | --- | --- |
-| `src/shared` | 主进程和界面之间的接口 |
-| `src/main` | 文件、权限、监听、菜单、导出、语音进程 |
-| `src/preload` | 向界面开放的接口 |
-| `src/renderer/app` | 界面；`controller.ts` 负责标签、保存、冲突和会话恢复 |
-| `src/renderer/editor`、`src/renderer/preview` | 编辑器和预览，互不依赖 |
-| `src/renderer/diagram` | 画图工具；`recognize.ts` 识别手绘，`mermaidText.ts` 负责和 Mermaid 互转 |
-| `native` | 苹果语音识别的 Swift 程序 |
+| `src/shared` | The contract between the main process and the interface |
+| `src/main` | Files, access control, watching, menus, export, speech process |
+| `src/preload` | The API exposed to the interface |
+| `src/renderer/app` | The interface; `controller.ts` handles tabs, saving, conflicts and session restore |
+| `src/renderer/editor`, `src/renderer/preview` | Editor and preview, independent of each other |
+| `src/renderer/diagram` | Drawing tool; `recognize.ts` recognises sketches, `mermaidText.ts` converts to and from Mermaid |
+| `native` | Swift helper for Apple's speech recognition |
 
-## 开发
+## Development
 
 ```sh
 npm install && npx install-electron
-npm run build:native   # 编译语音程序（需要 macOS 和 Xcode 命令行工具）
+npm run build:native   # build the speech helper (needs macOS and the Xcode command line tools)
 npm run dev
-npm run check          # 类型检查、单元测试、端到端测试
-npm run dist           # 打包 macOS 安装包
-npm run dist:win       # 打包 Windows 安装包，可在 macOS 上执行
+npm run check          # type check, unit tests, end-to-end tests
+npm run dist           # build the macOS installer
+npm run dist:win       # build the Windows installer; works on macOS
 ```
 
-macOS 版只有本地（ad-hoc）签名，没有公证。每次重新打包后，系统可能会再次询问麦克风和语音识别权限。
+The macOS app is only signed locally (ad hoc) and is not notarized. After each rebuild macOS may ask for microphone and speech recognition permission again.
