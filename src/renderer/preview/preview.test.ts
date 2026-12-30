@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
+import { setLanguage } from '@shared/i18n'
 import { createPreview, exportDocument, extractOutline } from './index'
 import type { PreviewHandle } from './types'
 
@@ -154,4 +155,17 @@ test('export is standalone', async () => {
   expect(html).toContain('href="./b%20c.md"')
   expect(html).toMatch(/<input[^>]*disabled/)
   expect(html).not.toMatch(/<script|<button|md-asset|data-line|data-heading|data-app|mv[0-9a-f]{32}/)
+})
+
+test('another language also reaches what was parsed before the preview was first shown', async () => {
+  const source = '> [!NOTE]\n> x'
+  const settings = { previewFontSize: 16, contentWidth: 800 }
+  extractOutline(source)
+  setLanguage('ja')
+  preview.updateSettings(settings)
+  await show(source)
+  expect(body().textContent).toContain('注記')
+  setLanguage('zh')
+  preview.updateSettings(settings)
+  expect(body().textContent).toContain('注意')
 })

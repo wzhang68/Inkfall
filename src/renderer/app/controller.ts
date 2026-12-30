@@ -695,6 +695,7 @@ export class Controller {
   }
 
   private applySettings(settings: Settings): void {
+    const translated = settings.language !== this.store.get().settings.language
     // First: everything that follows shows text.
     applyLanguage(settings.language)
     this.store.set({ settings })
@@ -702,6 +703,8 @@ export class Controller {
     this.preview.updateSettings(settings)
     this.applyTheme()
     this.updateTitle()
+    // The preview was built again; a new outline tells the find bar.
+    if (translated && this.activeDoc) void this.renderNow()
   }
 
   async updateSettings(patch: Partial<Settings>): Promise<void> {
@@ -849,7 +852,9 @@ export class Controller {
 
   private insertDictation(d: DictationState, raw: string, quiet = false): void {
     this.store.set({ dictation: null })
-    const text = this.store.get().settings.dictationCleanup ? polish(raw) : raw.trim()
+    const { dictationCleanup, dictationLanguage } = this.store.get().settings
+    // The rules know Chinese and English only; elsewhere they would remove real words, such as the Spanish “a”.
+    const text = dictationCleanup && /^(zh|en)\b/.test(dictationLanguage) ? polish(raw) : raw.trim()
     if (!text) {
       if (!quiet) this.toast(t('dictation.nothing'))
       return

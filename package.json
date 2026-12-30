@@ -1,7 +1,7 @@
 {
   "name": "inkfall",
   "productName": "Inkfall",
-  "version": "0.6.0",
+  "version": "0.6.1",
   "description": "A fast, friendly Markdown viewer and editor",
   "private": true,
   "type": "module",

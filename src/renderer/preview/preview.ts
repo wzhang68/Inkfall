@@ -112,9 +112,10 @@ class Preview implements PreviewHandle {
     const isFirst = this.shownLanguage === null
     this.shownLanguage = language()
     this.scroller.setAttribute('aria-label', t('pane.preview'))
+    // Also when nothing has been shown yet: the outline and the word count fill the same cache.
+    forgetParses()
     if (isFirst || this.source === null) return
     const line = this.getTopLine()
-    forgetParses()
     this.view.clear()
     void this.render(this.source, this.docPath)
     this.scrollToLine(line)

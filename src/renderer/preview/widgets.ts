@@ -30,15 +30,16 @@ function contentHtml(widget: Widget, mode: RenderMode): string {
  * adds the label that MathML would give to screen readers.
  */
 function mathHtml(tex: string, displayMode: boolean, mode: RenderMode): string {
-  return mathCache.getOrCreate(`${mode} ${displayMode} ${tex}`, () => {
-    const output = mode === 'app' ? 'html' : 'htmlAndMathml'
-    try {
+  try {
+    return mathCache.getOrCreate(`${mode} ${displayMode} ${tex}`, () => {
+      const output = mode === 'app' ? 'html' : 'htmlAndMathml'
       return katex.renderToString(tex, { output, displayMode, throwOnError: false, strict: 'ignore', maxSize: 50, errorColor: 'var(--danger)' })
-    } catch {
-      // Only for errors outside TeX itself, such as a stack overflow in deeply nested input.
-      return `<span class="katex-error">${t('preview.mathTooComplex')}</span>`
-    }
-  })
+    })
+  } catch {
+    // Only for errors outside TeX itself, such as a stack overflow in deeply nested input.
+    // Not cached, because the text depends on the language.
+    return `<span class="katex-error">${t('preview.mathTooComplex')}</span>`
+  }
 }
 
 function createWidget(widget: Widget, content: Element, mode: RenderMode): HTMLElement {

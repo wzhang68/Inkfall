@@ -100,11 +100,12 @@ describe('window bounds', () => {
 })
 
 it('starts in the language of the system, but keeps Chinese for settings from before there was a choice', () => {
-  const load = (raw: unknown): unknown[] => {
-    const s = validateSettings(raw, initialSettings(raw, ['ja-JP', 'en-US']))
+  const load = (raw: unknown, isOldUser = raw !== undefined): unknown[] => {
+    const s = validateSettings(raw, initialSettings(isOldUser, ['ja-JP', 'en-US']))
     return [s.language, s.dictationLanguage]
   }
   expect(load(undefined)).toEqual(['ja', 'ja-JP'])
+  expect(load(undefined, true)).toEqual(['zh', 'zh-CN'])
   expect(load({ theme: 'dark' })).toEqual(['zh', 'zh-CN'])
   expect(load({ language: 'ko', dictationLanguage: 'es-MX' })).toEqual(['ko', 'es-MX'])
   expect(load({ language: 'xx' })).toEqual(['zh', 'zh-CN'])

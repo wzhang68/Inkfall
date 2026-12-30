@@ -86,10 +86,12 @@ export function isLanguageTag(value: unknown): value is string {
   return typeof value === 'string' && /^[a-z]{2,3}(-[a-z0-9]{2,8}){0,4}$/i.test(value)
 }
 
-/** What applies where the settings file has nothing to say. */
-export function initialSettings(stored: unknown, systemLanguages: string[]): Settings {
-  // Up to version 0.5 there was no choice: whoever has settings from then is used to Chinese.
-  const language = stored === undefined ? pickLanguage(systemLanguages) : 'zh'
+/**
+ * What applies where the settings file has nothing to say. Up to version 0.5 there was no choice
+ * of languages: whoever has used the app since then is used to Chinese.
+ */
+export function initialSettings(isOldUser: boolean, systemLanguages: string[]): Settings {
+  const language = isOldUser ? 'zh' : pickLanguage(systemLanguages)
   return { ...DEFAULT_SETTINGS, language, dictationLanguage: speechLanguage(language) }
 }
 

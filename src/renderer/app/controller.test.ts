@@ -207,6 +207,12 @@ describe('dictation', () => {
     expect(t.text(id)).toBe('one 今天写 Markdown。')
     expect(t.store.get().dictation).toBeNull()
   })
+  it('leaves languages alone that the clean-up does not know', async () => {
+    const { t, id } = await begin()
+    await t.app.updateSettings({ dictationLanguage: 'es-MX' })
+    t.on.dictation!({ type: 'final', text: ' Llevaría a María a la escuela. ' })
+    expect(t.text(id)).toBe('one Llevaría a María a la escuela.')
+  })
   it('keeps recognised words when the session breaks', async () => {
     const { t, id } = await begin()
     t.on.dictation!({ type: 'partial', text: '说到一半' })
@@ -227,6 +233,18 @@ describe('dictation', () => {
     t.on.dictation!({ type: 'final', text: '不要' })
     expect(t.text(id)).toBe('one ')
   })
+})
+
+it('announces the preview that is built again in another language', async () => {
+  const t = setup({ '/d/a.md': 'a' })
+  await t.start()
+  await t.app.openPath('/d/a.md')
+  const { outline } = t.store.get()
+  await t.app.updateSettings({ autoSave: true })
+  expect(t.store.get().outline).toBe(outline)
+  await t.app.updateSettings({ language: 'ko' })
+  expect(t.store.get().outline).not.toBe(outline)
+  await t.app.updateSettings({ language: 'zh' })
 })
 
 describe('session restore', () => {

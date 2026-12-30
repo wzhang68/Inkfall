@@ -8,7 +8,7 @@ import { serveAsset } from './asset'
 import { registerIpc } from './ipc'
 import { isDirectory, pathsFromArgv } from './launch'
 import { installMenu } from './menu'
-import { adoptOldData } from './migrate'
+import { adoptOldData, isFromBeforeLanguages } from './migrate'
 import { RecentFiles } from './recent'
 import { initialSettings, JsonStore, pathList, validateSettings, validateStoredSession } from './store'
 import { MainWindow } from './window'
@@ -16,12 +16,14 @@ import { MainWindow } from './window'
 app.setName('Inkfall')
 // Same id as the installer's shortcut, so that Windows groups windows under the pinned icon.
 if (process.platform === 'win32') app.setAppUserModelId('io.github.wzhang68.inkfall')
+let isOldUser = false
 if (process.env.MDV_USER_DATA) {
   mkdirSync(process.env.MDV_USER_DATA, { recursive: true })
   app.setPath('userData', process.env.MDV_USER_DATA)
 } else {
-  adoptOldData(join(app.getPath('appData'), 'MD Viewer'), app.getPath('userData'))
+  isOldUser = adoptOldData(join(app.getPath('appData'), 'MD Viewer'), app.getPath('userData'))
 }
+isOldUser ||= isFromBeforeLanguages(app.getPath('userData'))
 
 if (app.requestSingleInstanceLock()) run()
 else app.quit()
@@ -92,8 +94,15 @@ function run(): void {
     defaultSession.setPermissionCheckHandler((_wc, permission) => permission === 'clipboard-sanitized-write')
     protocol.handle(ASSET_SCHEME, serveAsset)
 
-    const settingsStore = new JsonStore(dataFile('settings.json'), (raw) => validateSettings(raw, initialSettings(raw, app.getPreferredSystemLanguages())))
+    let isFirstStart = false
+    const settingsStore = new JsonStore(dataFile('settings.json'), (raw) => {
+      isFirstStart = raw === undefined
+      // Settings without a language are from before there was a choice.
+      return validateSettings(raw, initialSettings(isOldUser || !isFirstStart, app.getPreferredSystemLanguages()))
+    })
     const settings = await settingsStore.load()
+    // The language picked now stays, even if that of the system changes.
+    if (isFirstStart) settingsStore.save(settings).catch((error) => console.error('Cannot save settings', error))
     setLanguage(settings.language)
     const [openable] = await Promise.all([recent.load(), window.load()])
     nativeTheme.themeSource = settings.theme
