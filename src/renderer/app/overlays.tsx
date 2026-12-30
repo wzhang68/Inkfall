@@ -1,4 +1,5 @@
 import { useDeferredValue, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { LANGUAGES, t, type Key, type Language } from '@shared/i18n'
 import type { Settings, ThemeMode, TreeNode } from '@shared/types'
 import { baseName, dirName } from '@shared/paths'
 import { isMac, keyLabel } from './keyLabel'
@@ -81,7 +82,7 @@ function Picker({ items, placeholder, empty }: { items: PickItem[]; placeholder:
             {item.keys && <kbd>{item.keys}</kbd>}
           </div>
         ))}
-        {!shown.length && <p className="side-empty">{query ? '没有匹配项' : empty}</p>}
+        {!shown.length && <p className="side-empty">{query ? t('picker.none') : empty}</p>}
       </div>
     </div>
   )
@@ -112,7 +113,7 @@ function QuickOpen() {
     const out: PickItem[] = []
     for (const d of docs) {
       if (d.path) seen.add(d.path)
-      if (d.id !== activeId) out.push({ key: d.id, label: d.name, detail: '已打开', run: () => void app.activate(d.id) })
+      if (d.id !== activeId) out.push({ key: d.id, label: d.name, detail: t('picker.open'), run: () => void app.activate(d.id) })
     }
     for (const p of [...recent, ...(tree ? flatten(tree) : [])]) {
       if (seen.has(p)) continue
@@ -123,14 +124,14 @@ function QuickOpen() {
     }
     return out
   }, [docs, activeId, recent, tree, folder])
-  return <Picker items={items} placeholder="输入文件名" empty="还没有可打开的文件，先打开一个文件夹" />
+  return <Picker items={items} placeholder={t('picker.fileName')} empty={t('picker.noFiles')} />
 }
 
 function Palette() {
   const items = useMemo<PickItem[]>(() => COMMANDS
     .filter((c) => c.id !== 'nav.commandPalette')
-    .map((c) => ({ key: c.id, label: c.label, detail: c.group, keys: c.keys && keyLabel(c.keys), run: () => app.run(c.id) })), [])
-  return <Picker items={items} placeholder="输入命令" empty="" />
+    .map((c) => ({ key: c.id, label: c.label, detail: t(`group.${c.group}`), keys: c.keys && keyLabel(c.keys), run: () => app.run(c.id) })), [])
+  return <Picker items={items} placeholder={t('picker.command')} empty="" />
 }
 
 function Dialog({ title, children }: { title: string; children: ReactNode }) {
@@ -138,17 +139,19 @@ function Dialog({ title, children }: { title: string; children: ReactNode }) {
   useEffect(() => ref.current?.focus(), [])
   return (
     <div className="dialog" role="dialog" aria-modal aria-label={title} tabIndex={-1} ref={ref}>
-      <header><h2>{title}</h2><button className="btn" onClick={() => app.setOverlay(null)}>完成</button></header>
+      <header><h2>{title}</h2><button className="btn" onClick={() => app.setOverlay(null)}>{t('common.done')}</button></header>
       <div className="dialog-body">{children}</div>
     </div>
   )
 }
 
-const THEMES: [ThemeMode, string][] = [['system', '跟随系统'], ['light', '浅色'], ['dark', '深色']]
-const LANGUAGES: [string, string][] = [
-  ['zh-CN', '普通话'], ['zh-HK', '粤语（香港）'], ['zh-TW', '国语（台湾）'], ['en-US', 'English (US)'], ['en-GB', 'English (UK)'], ['ja-JP', '日本語']
+const THEMES: ThemeMode[] = ['system', 'light', 'dark']
+/** Of the speech recogniser, each under its own name. */
+const SPEECH: [string, string][] = [
+  ['zh-CN', '普通话'], ['zh-HK', '粤语（香港）'], ['zh-TW', '国语（台湾）'], ['en-US', 'English (US)'], ['en-GB', 'English (UK)'], ['ja-JP', '日本語'],
+  ['ko-KR', '한국어'], ['es-ES', 'Español (España)'], ['es-MX', 'Español (México)']
 ]
-const WIDTHS: [number, string][] = [[680, '窄'], [820, '适中'], [1000, '宽'], [0, '铺满']]
+const WIDTHS: [number, Key][] = [[680, 'settings.width.narrow'], [820, 'settings.width.medium'], [1000, 'settings.width.wide'], [0, 'settings.width.full']]
 
 function SettingsDialog() {
   const s = useApp((st) => st.settings)
@@ -166,24 +169,30 @@ function SettingsDialog() {
     </label>
   )
   return (
-    <Dialog title="设置">
-      <Choice label="外观" options={THEMES} value={s.theme} onChange={(theme) => set({ theme })} />
-      <Choice label="正文宽度" options={WIDTHS} value={s.contentWidth} onChange={(contentWidth) => set({ contentWidth })} />
-      {size('editorFontSize', '编辑器字号')}
-      {size('previewFontSize', '预览字号')}
-      {check('autoSave', '自动保存', '停止输入后保存已有文件')}
-      {check('syncScroll', '分栏时同步滚动')}
-      {check('typewriter', '打字机模式', '打字时当前行保持在编辑区中间')}
-      {check('lineNumbers', '显示行号')}
-      {check('spellcheck', '拼写检查')}
-      <ImageFolder value={s.imageFolder} onChange={(imageFolder) => set({ imageFolder })} />
-      {isMac && <label className="setting">
-        <span>语音输入语言<small>没有离线语音包的语言会把录音发给苹果识别；可在“系统设置 › 键盘 › 听写”里添加语言</small></span>
-        <select className="input" value={s.dictationLanguage} onChange={(e) => set({ dictationLanguage: e.target.value })}>
+    <Dialog title={t('settings.title')}>
+      <label className="setting">
+        <span>{t('settings.language')}</span>
+        <select className="input" value={s.language} onChange={(e) => set({ language: e.target.value as Language })}>
           {LANGUAGES.map(([v, text]) => <option key={v} value={v}>{text}</option>)}
         </select>
+      </label>
+      <Choice label={t('settings.theme')} options={THEMES.map((v) => [v, t(`settings.theme.${v}`)])} value={s.theme} onChange={(theme) => set({ theme })} />
+      <Choice label={t('settings.width')} options={WIDTHS.map(([v, key]) => [v, t(key)])} value={s.contentWidth} onChange={(contentWidth) => set({ contentWidth })} />
+      {size('editorFontSize', t('settings.editorFont'))}
+      {size('previewFontSize', t('settings.previewFont'))}
+      {check('autoSave', t('settings.autoSave'), t('settings.autoSaveHint'))}
+      {check('syncScroll', t('settings.sync'))}
+      {check('typewriter', t('cmd.view.typewriter'), t('settings.typewriterHint'))}
+      {check('lineNumbers', t('settings.lineNumbers'))}
+      {check('spellcheck', t('settings.spellcheck'))}
+      <ImageFolder value={s.imageFolder} onChange={(imageFolder) => set({ imageFolder })} />
+      {isMac && <label className="setting">
+        <span>{t('settings.dictation')}<small>{t('settings.dictationHint')}</small></span>
+        <select className="input" value={s.dictationLanguage} onChange={(e) => set({ dictationLanguage: e.target.value })}>
+          {SPEECH.map(([v, text]) => <option key={v} value={v}>{text}</option>)}
+        </select>
       </label>}
-      {isMac && check('dictationCleanup', '整理语音文字', '去掉“嗯、呃”等口头禅，修正标点和空格，把“第一、第二”变成列表')}
+      {isMac && check('dictationCleanup', t('settings.cleanup'), t('settings.cleanupHint'))}
     </Dialog>
   )
 }
@@ -209,7 +218,7 @@ function ImageFolder({ value, onChange }: { value: string; onChange: (v: string)
   }
   return (
     <label className="setting">
-      <span>图片文件夹<small>粘贴的图片存在文档旁的这个文件夹里，留空则与文档同级</small></span>
+      <span>{t('settings.imageFolder')}<small>{t('settings.imageFolderHint')}</small></span>
       <input className="input" value={text} onChange={(e) => setText(e.target.value)} onBlur={commit}
         onKeyDown={(e) => { if (e.key === 'Enter' && !e.nativeEvent.isComposing) commit() }} />
     </label>
@@ -219,13 +228,13 @@ function ImageFolder({ value, onChange }: { value: string; onChange: (v: string)
 function Shortcuts() {
   const groups = Map.groupBy(COMMANDS.filter((c) => c.keys), (c) => c.group)
   return (
-    <Dialog title="键盘快捷键">
+    <Dialog title={t('cmd.app.shortcuts')}>
       <div className="shortcuts">
         {[...groups].map(([name, list]) => (
           <section key={name}>
-            <h3>{name}</h3>
+            <h3>{t(`group.${name}`)}</h3>
             {list.map((c) => <div key={c.id}><span>{c.label}</span><kbd>{keyLabel(c.keys!)}</kbd></div>)}
-            {isMac && name === '编辑' && <div><span>按住说话，松开插入</span><kbd>右 ⌥</kbd></div>}
+            {isMac && name === 'edit' && <div><span>{t('shortcuts.hold')}</span><kbd>{t('shortcuts.rightOption')}</kbd></div>}
           </section>
         ))}
       </div>

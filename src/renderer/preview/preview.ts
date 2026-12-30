@@ -1,8 +1,9 @@
 import 'katex/dist/katex.min.css'
+import { language, t, type Language } from '@shared/i18n'
 import './preview.css'
 import { BlockView } from './blockView'
 import { drawDiagrams } from './diagrams'
-import { parseDocument } from './document'
+import { forgetParses, parseDocument } from './document'
 import { retryImages, showPlaceholder } from './images'
 import { detectLanguage } from './language'
 import { LINE_ATTR, LINE_END_ATTR } from './materialize'
@@ -29,6 +30,7 @@ class Preview implements PreviewHandle {
   private readonly resizeObserver = new ResizeObserver(() => this.onResize())
   private readonly listeners = new AbortController()
 
+  private shownLanguage: Language | null = null
   private source: string | null = null
   private docPath: string | null = null
   private dark = document.documentElement.dataset['theme'] === 'dark'
@@ -51,7 +53,6 @@ class Preview implements PreviewHandle {
     this.scroller.className = 'md-preview'
     this.scroller.tabIndex = 0
     this.scroller.setAttribute('role', 'document')
-    this.scroller.setAttribute('aria-label', '预览')
     this.content.className = 'md-body'
     this.scroller.append(this.content)
     this.updateSettings(settings)
@@ -103,6 +104,20 @@ class Preview implements PreviewHandle {
   updateSettings({ previewFontSize, contentWidth }: PreviewSettings): void {
     this.scroller.style.setProperty('--md-font-size', `${previewFontSize}px`)
     this.scroller.style.setProperty('--md-width', contentWidth > 0 ? `${contentWidth}px` : 'none')
+    if (this.shownLanguage !== language()) this.translate()
+  }
+
+  /** Builds everything again; the texts are part of the blocks. */
+  private translate(): void {
+    const isFirst = this.shownLanguage === null
+    this.shownLanguage = language()
+    this.scroller.setAttribute('aria-label', t('pane.preview'))
+    if (isFirst || this.source === null) return
+    const line = this.getTopLine()
+    forgetParses()
+    this.view.clear()
+    void this.render(this.source, this.docPath)
+    this.scrollToLine(line)
   }
 
   setDark(dark: boolean): void {
@@ -271,10 +286,10 @@ async function copyCode(button: HTMLButtonElement): Promise<void> {
   } catch {
     copied = false
   }
-  button.textContent = copied ? '已复制' : '复制失败'
+  button.textContent = t(copied ? 'preview.copied' : 'preview.copyFailed')
   button.classList.add('is-active')
   setTimeout(() => {
-    button.textContent = '复制'
+    button.textContent = t('preview.copy')
     button.classList.remove('is-active')
   }, COPIED_MS)
 }

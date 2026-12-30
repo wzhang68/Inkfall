@@ -1,11 +1,10 @@
 import { useEffect, useMemo, useState } from 'react'
+import { formatNumber, language, t, type Key } from '@shared/i18n'
 import { countSelection } from '../preview'
 import type { TextStats } from '../preview/types'
 import { tooltip } from './commands'
 import { app } from './instance'
 import { useApp } from './store'
-
-const format = (n: number): string => n.toLocaleString('zh-CN')
 
 /** Selected text of whichever pane it is in; selecting in the preview counts too. */
 function useSelectionStats(): TextStats | null {
@@ -44,10 +43,10 @@ export function WordCount() {
   return (
     <>
       <button className="word-count" title={tooltip('view.wordCount')} aria-expanded={open} onClick={() => app.run('view.wordCount')}>
-        {selection ? `已选 ${format(selection.words)} / ${format(words)} 字` : goal ? `${format(words)} / ${format(goal)} 字` : `${format(words)} 字`}
+        {selection ? t('status.wordsSelected', { part: selection.words, n: words }) : goal ? t('status.wordsGoal', { n: words, goal }) : t('status.words', { n: words })}
         {goal > 0 && <GoalBar words={words} goal={goal} />}
       </button>
-      {minutes > 0 && <span>约 {minutes} 分钟读完</span>}
+      {minutes > 0 && <span>{t('status.reading', { n: minutes })}</span>}
     </>
   )
 }
@@ -71,40 +70,46 @@ function Panel() {
     return () => window.removeEventListener('keydown', onKey)
   }, [])
 
-  const rows: [string, number, number | undefined][] = [
-    ['字数', all.words, selected?.words],
-    ['含中文标点', all.withPunctuation, selected?.withPunctuation],
-    ['中文字', all.cjk, selected?.cjk],
-    ['英文单词和数字', all.latin, selected?.latin],
-    ['字符（不含空格）', all.chars, selected?.chars]
+  // Only of interest to people who write Chinese or Japanese.
+  const showCjk = all.cjk > 0 || language() === 'zh' || language() === 'ja'
+  const rows: [Key, number, number | undefined][] = [
+    ['stats.words', all.words, selected?.words],
+    ...(showCjk ? [
+      ['stats.withPunctuation', all.withPunctuation, selected?.withPunctuation],
+      ['stats.cjk', all.cjk, selected?.cjk],
+      ['stats.latin', all.latin, selected?.latin]
+    ] as [Key, number, number | undefined][] : []),
+    ['stats.chars', all.chars, selected?.chars]
   ]
   const left = goal - all.words
   return (
-    <section className="stats" aria-label="字数统计">
-      <h2>字数统计</h2>
+    <section className="stats" aria-label={t('cmd.view.wordCount')}>
+      <h2>{t('cmd.view.wordCount')}</h2>
       <table>
-        {selected && <thead><tr><th /><th scope="col">选中</th><th scope="col">全文</th></tr></thead>}
+        {selected && <thead><tr><th /><th scope="col">{t('stats.selected')}</th><th scope="col">{t('stats.all')}</th></tr></thead>}
         <tbody>
           {rows.map(([label, total, part]) => (
-            <tr key={label}><th scope="row">{label}</th>{selected && <td>{format(part ?? 0)}</td>}<td>{format(total)}</td></tr>
+            <tr key={label}><th scope="row">{t(label)}</th>{selected && <td>{formatNumber(part ?? 0)}</td>}<td>{formatNumber(total)}</td></tr>
           ))}
-          <tr><th scope="row">段落</th>{selected && <td />}<td>{format(all.paragraphs)}</td></tr>
-          <tr><th scope="row">阅读时间</th>{selected && <td>{selected.minutes} 分钟</td>}<td>{all.minutes} 分钟</td></tr>
+          <tr><th scope="row">{t('stats.paragraphs')}</th>{selected && <td />}<td>{formatNumber(all.paragraphs)}</td></tr>
+          <tr><th scope="row">{t('stats.readingTime')}</th>{selected && <td>{t('stats.minutes', { n: selected.minutes })}</td>}<td>{t('stats.minutes', { n: all.minutes })}</td></tr>
         </tbody>
       </table>
       <div className="stats-goal">
         <label>
-          <span>每篇目标字数</span>
+          <span>{t('stats.goal')}</span>
           <GoalInput value={goal} />
         </label>
         {goal > 0 && (
           <>
             <GoalBar words={all.words} goal={goal} />
-            <p>{left > 0 ? `已完成 ${Math.floor((all.words / goal) * 100)}%，还差 ${format(left)} 字` : left < 0 ? `已达到目标，多出 ${format(-left)} 字` : '刚好达到目标'}</p>
+            <p>{left > 0
+              ? t('stats.progress', { percent: Math.floor((all.words / goal) * 100), n: left })
+              : left < 0 ? t('stats.over', { n: -left }) : t('stats.reached')}</p>
           </>
         )}
       </div>
-      <p>不计入公式、图表和文档属性；和 Word 对比时看“含中文标点”。</p>
+      <p>{t('stats.note')}</p>
     </section>
   )
 }
@@ -117,7 +122,7 @@ function GoalInput({ value }: { value: number }) {
     if (goal !== value) void app.updateSettings({ wordGoal: goal })
   }
   return (
-    <input className="input" inputMode="numeric" value={text} placeholder="不设目标" onChange={(e) => setText(e.target.value)} onBlur={commit}
+    <input className="input" inputMode="numeric" value={text} placeholder={t('stats.noGoal')} onChange={(e) => setText(e.target.value)} onBlur={commit}
       onKeyDown={(e) => { if (e.key === 'Enter' && !e.nativeEvent.isComposing) commit() }} />
   )
 }

@@ -1,4 +1,5 @@
 import { extname, isAbsolute, relative, resolve, sep } from 'node:path'
+import { t } from '@shared/i18n'
 
 export const MARKDOWN_EXTENSIONS = ['md', 'markdown', 'mdown', 'mkd', 'mkdn', 'mdx']
 
@@ -71,14 +72,14 @@ export function safeName(name: string, windows = process.platform === 'win32'): 
 
 /** Null when the name is fine, otherwise the reason (shown to the user). */
 export function invalidNameReason(name: string, windows = process.platform === 'win32'): string | null {
-  if (!name) return '名称不能为空'
-  if (name.startsWith('.')) return '名称不能以“.”开头'
-  if (/[/:\\\u0000-\u001f\u007f]/.test(name)) return '名称不能包含 / \\ : 或控制字符'
+  if (!name) return t('name.empty')
+  if (name.startsWith('.')) return t('name.dot')
+  if (/[/:\\\u0000-\u001f\u007f]/.test(name)) return t('name.chars')
   if (windows) {
-    if (/[<>"|?*]/.test(name)) return '名称不能包含 < > " | ? *'
-    if (/[. ]$/.test(name)) return '名称不能以“.”或空格结尾'
-    if (WINDOWS_DEVICE.test(name)) return '这个名称由 Windows 保留，请换一个'
+    if (/[<>"|?*]/.test(name)) return t('name.windowsChars')
+    if (/[. ]$/.test(name)) return t('name.windowsEnd')
+    if (WINDOWS_DEVICE.test(name)) return t('name.windowsReserved')
   }
-  if (Buffer.byteLength(name) > 255) return '名称太长'
+  if (Buffer.byteLength(name) > 255) return t('io.ENAMETOOLONG')
   return null
 }

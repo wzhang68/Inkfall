@@ -37,6 +37,12 @@ describe('createDictation', () => {
       expect(events[0]).toMatchObject({ type: 'error', error: 'failed' })
     }
   })
+  it('turns the codes of the helper into texts', async () => {
+    const events: DictationEvent[] = []
+    const line = JSON.stringify({ type: 'error', error: 'failed', code: 'microphone', detail: 'busy' })
+    createDictation({ helperPath: helper(`echo '${line}'`), onEvent: (e) => events.push(e) }).start('zh-CN')
+    await vi.waitFor(() => expect(events).toEqual([{ type: 'error', error: 'failed', message: '无法启动麦克风：busy' }]), 4000)
+  })
   it('is silent after cancel', async () => {
     const events: DictationEvent[] = []
     const d = createDictation({ helperPath: helper(`sleep 0.1; echo '{"type":"final","text":"x"}'`), onEvent: (e) => events.push(e) })

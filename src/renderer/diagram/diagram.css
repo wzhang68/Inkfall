@@ -51,4 +51,4 @@
 
 /* preview pane: how to get back into the editor */
 .pane-preview .md-diagram { position: relative; }
-.pane-preview .md-diagram:hover::after { content: "双击用画图工具编辑"; position: absolute; top: 4px; right: 4px; padding: 3px 9px; font: 12px var(--font-ui); color: var(--text-2); background: var(--bg-raised); border-radius: var(--radius); box-shadow: 0 0 0 1px var(--border); pointer-events: none; }
+.pane-preview .md-diagram:hover::after { content: var(--diagram-hint); position: absolute; top: 4px; right: 4px; padding: 3px 9px; font: 12px var(--font-ui); color: var(--text-2); background: var(--bg-raised); border-radius: var(--radius); box-shadow: 0 0 0 1px var(--border); pointer-events: none; }

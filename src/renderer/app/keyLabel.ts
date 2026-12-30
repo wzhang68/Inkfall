@@ -1,3 +1,5 @@
+import { t } from '@shared/i18n'
+
 /** The same test CodeMirror uses to decide what "Mod" means. */
 export const isMac = /Mac/.test(navigator.platform)
 
@@ -14,4 +16,5 @@ export function keyLabel(keys: string, mac = isMac): string {
 /** Cmd on macOS, Ctrl elsewhere. */
 export const modKey = (e: { metaKey: boolean; ctrlKey: boolean }): boolean => (isMac ? e.metaKey : e.ctrlKey)
 
-export const REVEAL = isMac ? '在 Finder 中显示' : '在资源管理器中显示'
+export const revealLabel = (): string => t(isMac ? 'reveal.mac' : 'reveal.windows')
+export const trashLabel = (): string => t(isMac ? 'trash.mac' : 'trash.windows')

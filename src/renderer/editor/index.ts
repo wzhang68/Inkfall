@@ -1,6 +1,6 @@
 import { history, isolateHistory, redo, undo } from '@codemirror/commands'
 import { indentUnit } from '@codemirror/language'
-import { type SearchQuery, getSearchQuery } from '@codemirror/search'
+import { type SearchQuery, closeSearchPanel, getSearchQuery } from '@codemirror/search'
 import { Annotation, Compartment, EditorState, type Extension, type Transaction, type TransactionSpec } from '@codemirror/state'
 import {
   EditorView,
@@ -10,6 +10,7 @@ import {
   lineNumbers,
   placeholder
 } from '@codemirror/view'
+import { language, t } from '@shared/i18n'
 import type { EditorCommand } from '@shared/types'
 import { setHeading, toggleQuote } from './blocks'
 import { blockStyles } from './decorations'
@@ -25,7 +26,7 @@ import { followLinks, pasteLink } from './links'
 import { toggleList } from './lists'
 import { applyLayout, measureFonts } from './layout'
 import { EditorScroll } from './scroll'
-import { openSearch, searchSupport } from './searchPanel'
+import { openSearch, searchPhrases, searchSupport } from './searchPanel'
 import { flashLine, marginClicks, selectionSupport } from './selection'
 import { formatTableAt } from './table'
 import type { CreateEditor, EditorHandle, EditorSettings } from './types'
@@ -73,6 +74,7 @@ interface Doc {
 
 export const createEditor: CreateEditor = (parent, initialSettings, callbacks): EditorHandle => {
   let settings: EditorSettings = initialSettings
+  let shownLanguage = language()
   let isDark = false
   let activeId: string | null = null
   let lastQuery: SearchQuery | null = null
@@ -84,7 +86,9 @@ export const createEditor: CreateEditor = (parent, initialSettings, callbacks): 
   const settingsExtension = (): Extension => [
     settings.lineNumbers ? [lineNumbers(), highlightActiveLineGutter()] : [],
     settings.typewriter ? typewriterScroll : [],
-    EditorView.contentAttributes.of({ spellcheck: String(settings.spellcheck) }),
+    EditorView.contentAttributes.of({ spellcheck: String(settings.spellcheck), 'aria-label': t('pane.editor') }),
+    placeholder(t('editor.placeholder')),
+    searchPhrases(),
     EditorView.theme({}, { dark: isDark })
   ]
 
@@ -138,10 +142,9 @@ export const createEditor: CreateEditor = (parent, initialSettings, callbacks): 
     history(),
     drawSelection(),
     dropCursor(),
-    placeholder('开始写作…'),
     EditorView.lineWrapping,
     EditorView.editorAttributes.of({ class: 'md-editor' }),
-    EditorView.contentAttributes.of({ 'aria-label': '编辑器', autocorrect: 'off', autocapitalize: 'off' }),
+    EditorView.contentAttributes.of({ autocorrect: 'off', autocapitalize: 'off' }),
     pasteOrDrop,
     followLinks((href) => callbacks.onOpenLink(href)),
     selectionSupport,
@@ -334,6 +337,11 @@ export const createEditor: CreateEditor = (parent, initialSettings, callbacks): 
     },
     updateSettings(next) {
       settings = next
+      if (shownLanguage !== language()) {
+        shownLanguage = language()
+        // It keeps the texts it was built with; opening it again builds a new one.
+        closeSearchPanel(view)
+      }
       keepingPosition(() => {
         applyLayout(view.dom, settings)
         if (activeId !== null) view.dispatch({ effects: settingsSlot.reconfigure(settingsExtension()) })

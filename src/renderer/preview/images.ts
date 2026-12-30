@@ -1,3 +1,4 @@
+import { t } from '@shared/i18n'
 import { resolveAsset } from './assets'
 
 /** Images that failed to load, each remembered by the placeholder shown instead. */
@@ -65,8 +66,8 @@ function createPlaceholder(image: HTMLImageElement, src: string): HTMLElement {
   const placeholder = document.createElement('span')
   placeholder.className = 'md-image-missing'
   const path = src.startsWith('data:') ? '' : readable(src)
-  placeholder.textContent = image.alt || path || '图片'
-  placeholder.title = path ? `图片无法显示：${path}` : '图片无法显示'
+  placeholder.textContent = image.alt || path || t('preview.image')
+  placeholder.title = path ? `${t('preview.imageBroken')}: ${path}` : t('preview.imageBroken')
   replaced.set(placeholder, image)
   return placeholder
 }

@@ -1,0 +1,2 @@
+NSMicrophoneUsageDescription = "La entrada por voz necesita el micrófono.";
+NSSpeechRecognitionUsageDescription = "La entrada por voz usa el reconocimiento de voz de Apple para convertir en texto lo que dices.";

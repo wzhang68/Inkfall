@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
+import { t } from '@shared/i18n'
 import type { AppCommand, ViewMode } from '@shared/types'
 import { ContextMenu, type MenuState } from './ContextMenu'
 import { tooltip } from './commands'
 import { Icon, type IconName } from './icons'
-import { isMac, REVEAL } from './keyLabel'
+import { isMac, revealLabel } from './keyLabel'
 import { app } from './instance'
 import { useApp } from './store'
 
@@ -18,7 +19,7 @@ export function TitleBar() {
   return (
     <header className="titlebar">
       {!isMac && (
-        <button className="icon-btn" title="菜单" aria-label="菜单" onClick={(e) => {
+        <button className="icon-btn" title={t('title.menu')} aria-label={t('title.menu')} onClick={(e) => {
           const { left, bottom } = e.currentTarget.getBoundingClientRect()
           window.api.showMenu({ x: left, y: bottom })
         }}>
@@ -33,7 +34,7 @@ export function TitleBar() {
         <Icon name="plus" />
       </button>
       <div className="drag-space" />
-      <div className="segmented" role="group" aria-label="视图模式">
+      <div className="segmented" role="group" aria-label={t('title.viewMode')}>
         {MODES.map(({ mode, cmd, icon }) => (
           <button key={mode} title={tooltip(cmd)} aria-pressed={viewMode === mode} onClick={() => app.run(cmd)}>
             <Icon name={icon} />
@@ -75,18 +76,18 @@ function Tabs() {
             setMenu({
               x: e.clientX, y: e.clientY,
               items: [
-                { label: '关闭', run: () => void app.closeTab(d.id) },
-                { label: '关闭其他标签页', run: () => void app.closeOthers(d.id), disabled: docs.length < 2 },
+                { label: t('cmd.file.closeTab'), run: () => void app.closeTab(d.id) },
+                { label: t('tab.closeOthers'), run: () => void app.closeOthers(d.id), disabled: docs.length < 2 },
                 ...(d.path ? [
-                  { label: REVEAL, run: () => void window.api.revealInFinder(d.path!) },
-                  { label: '复制路径', run: () => void navigator.clipboard.writeText(d.path!) }
+                  { label: revealLabel(), run: () => void window.api.revealInFinder(d.path!) },
+                  { label: t('side.copyPath'), run: () => void navigator.clipboard.writeText(d.path!) }
                 ] : [])
               ]
             })
           }}
         >
           <span className="tab-name">{d.name}</span>
-          <button className={`tab-close${d.dirty ? ' dirty' : ''}`} tabIndex={-1} aria-label={`关闭 ${d.name}`}
+          <button className={`tab-close${d.dirty ? ' dirty' : ''}`} tabIndex={-1} aria-label={t('tab.closeNamed', { name: d.name })}
             onMouseDown={(e) => e.stopPropagation()} onClick={() => void app.closeTab(d.id)}>
             <Icon name="close" size={12} />
           </button>

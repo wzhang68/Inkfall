@@ -1,7 +1,7 @@
-import { APP_NAME } from '@shared/appName'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { app, BrowserWindow, dialog, nativeTheme, screen, type IpcMainEvent, type IpcMainInvokeEvent } from 'electron'
+import { t } from '@shared/i18n'
 import type { MainEvents, RendererMessages } from '../preload/channels'
 import { MIN_SIZE, restoreBounds, validateWindowState, type WindowState } from './bounds'
 import { showContextMenu } from './context-menu'
@@ -128,7 +128,7 @@ export class MainWindow {
       minWidth: MIN_SIZE.width,
       minHeight: MIN_SIZE.height,
       show: false,
-      title: APP_NAME,
+      title: t('app.name'),
       ...(isMac
         ? { titleBarStyle: 'hiddenInset', trafficLightPosition: { x: 16, y: 16 } }
         : { titleBarStyle: 'hidden', titleBarOverlay: windowButtons() }),
@@ -175,7 +175,7 @@ export class MainWindow {
     })
 
     win.loadURL(RENDERER_URL).catch((error) => {
-      if (!win.isDestroyed()) dialog.showErrorBox('无法加载界面', String(error))
+      if (!win.isDestroyed()) dialog.showErrorBox(t('window.loadFailed'), String(error))
     })
   }
 
@@ -210,9 +210,9 @@ export class MainWindow {
   private async offerReload(win: BrowserWindow): Promise<void> {
     const { response } = await dialog.showMessageBox(win, {
       type: 'error',
-      message: '界面意外停止运行',
-      detail: '重新载入后会恢复最近一次自动保存的会话。',
-      buttons: ['重新载入', '关闭窗口'],
+      message: t('window.stopped'),
+      detail: t('window.stoppedDetail'),
+      buttons: [t('menu.reload'), t('menu.closeWindow')],
       cancelId: 1
     })
     if (win.isDestroyed()) return

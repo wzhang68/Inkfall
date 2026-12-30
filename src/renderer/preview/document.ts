@@ -1,5 +1,6 @@
 import MarkdownIt from 'markdown-it'
 import type { Token } from 'markdown-it'
+import { t } from '@shared/i18n'
 import { escapeHtml, markLines, markTasksAndAlerts, md, parseInline, type DocEnv, type Footnote } from './engine'
 import { frontMatterLines } from './frontMatter'
 import { isSelfContained, mergeOpenHtml } from './htmlBalance'
@@ -26,6 +27,14 @@ export function parseDocument(source: string): ParsedDocument {
   lastDocument = parse(source)
   lastSource = source
   return lastDocument
+}
+
+/** Finished blocks contain a few words of the interface, such as the title of an alert. */
+export function forgetParses(): void {
+  recentBlocks = new Map()
+  olderBlocks = new Map()
+  lastSource = null
+  lastDocument = null
 }
 
 export const extractOutline: ExtractOutline = (source) => parseDocument(source).outline
@@ -189,7 +198,7 @@ function replaceTocs(placed: PlacedBlock[], outline: OutlineItem[]): void {
 
 function tocHtml(outline: OutlineItem[], lineCount: number): string {
   const marker = markerHtml({ kind: 'line', start: 0, end: lineCount })
-  if (outline.length === 0) return `<nav class="${own('md-toc')}"${marker}><p>暂无标题</p></nav>`
+  if (outline.length === 0) return `<nav class="${own('md-toc')}"${marker}><p>${escapeHtml(t('preview.noHeadings'))}</p></nav>`
   let html = ''
   const open: number[] = []
   for (const { level, text, slug } of outline) {

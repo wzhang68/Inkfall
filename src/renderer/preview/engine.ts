@@ -3,6 +3,7 @@ import type { Env, MarkdownIt as Engine, RendererRule, StateBlock, StateCore, St
 import { full as emoji } from 'markdown-it-emoji'
 import footnote from 'markdown-it-footnote'
 import katexModule from '@vscode/markdown-it-katex'
+import { t } from '@shared/i18n'
 import { cjkEmphasis } from './cjkEmphasis'
 import { parseFrontMatter } from './frontMatter'
 import { markerHtml, own } from './marker'
@@ -32,13 +33,7 @@ const CJK_CHAR = '[\\p{Script=Han}\\p{Script=Hiragana}\\p{Script=Katakana}\\u300
 const CJK_START = new RegExp(`^${CJK_CHAR}`, 'u')
 const CJK_END = new RegExp(`${CJK_CHAR}$`, 'u')
 
-const ALERTS: Record<string, string> = {
-  note: '注意',
-  tip: '提示',
-  important: '重要',
-  warning: '警告',
-  caution: '小心'
-}
+type AlertKind = 'note' | 'tip' | 'important' | 'warning' | 'caution'
 const ALERT_MARKER = /^\[!(note|tip|important|warning|caution)\][ \t]*(?:\n|$)/i
 
 // The package is CommonJS; depending on the bundler the default import is the module or the function.
@@ -147,9 +142,9 @@ function markAlert(tokens: Token[], index: number): void {
   const inline = tokens[index + 2]!
   const match = ALERT_MARKER.exec(inline.content)
   if (!match) return
-  const kind = match[1]!.toLowerCase()
+  const kind = match[1]!.toLowerCase() as AlertKind
   const open = tokens[index]!
-  open.meta = { ...open.meta, alert: ALERTS[kind] }
+  open.meta = { ...open.meta, alert: t(`alert.${kind}`) }
   open.tag = 'div'
   open.attrJoin('class', `${own('md-alert')} ${own(`md-alert-${kind}`)}`)
   const close = tokens.findIndex((token, i) => i > index && token.type === 'blockquote_close' && token.level === open.level)
@@ -262,7 +257,7 @@ function createRendererRules(engine: Engine): Record<string, RendererRule> {
     },
     footnote_anchor: (tokens, idx) => {
       const { id, subId = 0 } = tokens[idx]!.meta as { id: number; subId?: number }
-      return ` <a href="#fnref:${id + 1}:${subId}" class="${own('md-footnote-back')}" aria-label="返回正文">\u21a9\ufe0e</a>`
+      return ` <a href="#fnref:${id + 1}:${subId}" class="${own('md-footnote-back')}" aria-label="${escapeHtml(t('preview.backToText'))}">\u21a9\ufe0e</a>`
     }
   }
 }

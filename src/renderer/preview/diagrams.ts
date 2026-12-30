@@ -1,9 +1,10 @@
 import type { Mermaid } from 'mermaid'
+import { t } from '@shared/i18n'
 import { LruCache } from './lruCache'
 import { sanitizeWidget } from './sanitize'
 import { diagramSources } from './widgets'
 
-type Drawing = { svg: string } | { error: string }
+type Drawing = { svg: string } | { error: string; line?: number }
 
 const drawings = new LruCache<string, Drawing>(200)
 /** Widths are computed from built-in tables for Arimo, which has the metrics of Helvetica and Arial. */
@@ -81,7 +82,7 @@ export async function drawDiagrams(root: ParentNode, dark: boolean, isCurrent: (
     const drawing = drawings.get(key)
     if (drawing) show(element, key, source, drawing)
     else {
-      if (!element.hasChildNodes()) element.append(createText('md-diagram-pending', '正在绘制图表…'))
+      if (!element.hasChildNodes()) element.append(createText('md-diagram-pending', t('preview.drawing')))
       pending.push({ element, key, source })
     }
   }
@@ -91,7 +92,7 @@ export async function drawDiagrams(root: ParentNode, dark: boolean, isCurrent: (
   try {
     mermaid = await loadMermaid()
   } catch {
-    if (isCurrent()) for (const { element, source } of pending) show(element, '', source, { error: '无法加载图表组件' })
+    if (isCurrent()) for (const { element, source } of pending) show(element, '', source, { error: t('preview.noMermaid') })
     return
   }
   for (const { element, key, source } of pending) {
@@ -117,7 +118,7 @@ async function draw(mermaid: Mermaid, source: string, dark: boolean): Promise<Dr
   } catch (error) {
     const { shortMessage, message, line } = error as { shortMessage?: string; message?: string; line?: number }
     const text = shortMessage ?? message?.split('\n')[0] ?? String(error)
-    return { error: line ? `第 ${line} 行：${text}` : text }
+    return { error: text, line }
   }
 }
 
@@ -131,7 +132,9 @@ function show(element: Element, key: string, source: string, drawing: Drawing): 
     if (svg && width) svg.style.minWidth = `${Math.round(width * MIN_SCALE)}px`
     return
   }
-  const error = createText('md-diagram-error', `图表语法错误：${drawing.error}`)
+  const error = createText('md-diagram-error', t('preview.diagramError', {
+    error: drawing.line ? t('mm.line', { line: String(drawing.line), what: drawing.error }) : drawing.error
+  }))
   const lastGood = element.querySelector(':scope > svg')
   if (lastGood) element.replaceChildren(lastGood, error)
   else {

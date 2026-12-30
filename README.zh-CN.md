@@ -4,6 +4,8 @@
 
 macOS 和 Windows 上的 Markdown 阅读和编辑器。能写、能画，macOS 上还能说。
 
+界面支持 English、中文、日本語、한국어 和 Español，在“设置 → 语言”里切换，立即生效。
+
 ## 功能
 
 - **边写边看**：编辑、分栏、阅读三种模式，支持表格、任务列表、脚注、代码高亮、数学公式和 Mermaid 图表
@@ -64,7 +66,7 @@ flowchart TB
 
 | 目录 | 内容 |
 | --- | --- |
-| `src/shared` | 主进程和界面之间的接口 |
+| `src/shared` | 主进程和界面之间的接口；`i18n` 里是界面文字，每种语言一个文件 |
 | `src/main` | 文件、权限、监听、菜单、导出、语音进程 |
 | `src/preload` | 向界面开放的接口 |
 | `src/renderer/app` | 界面；`controller.ts` 负责标签、保存、冲突和会话恢复 |

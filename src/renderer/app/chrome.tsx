@@ -1,4 +1,4 @@
-import { APP_NAME } from '@shared/appName'
+import { t } from '@shared/i18n'
 import { baseName, dirName } from '@shared/paths'
 import { keyLabel } from './keyLabel'
 import { app } from './instance'
@@ -12,15 +12,15 @@ export function Banner() {
     <div className="banner" role="status">
       {doc.disk === 'deleted' ? (
         <>
-          <span>这个文件已从磁盘上删除或移走，内容仍保留在这里。</span>
-          <button className="btn" onClick={() => app.run('file.save')}>重新创建</button>
-          <button className="btn" onClick={() => app.run('file.saveAs')}>另存为…</button>
+          <span>{t('banner.deleted')}</span>
+          <button className="btn" onClick={() => app.run('file.save')}>{t('banner.recreate')}</button>
+          <button className="btn" onClick={() => app.run('file.saveAs')}>{t('cmd.file.saveAs')}</button>
         </>
       ) : (
         <>
-          <span>其他程序修改了这个文件，而你这里也有未保存的改动。</span>
-          <button className="btn" onClick={() => void app.reloadFromDisk(doc.id)}>用磁盘上的版本</button>
-          <button className="btn" onClick={() => void app.keepMine(doc.id)}>保留我的版本</button>
+          <span>{t('banner.changed')}</span>
+          <button className="btn" onClick={() => void app.reloadFromDisk(doc.id)}>{t('banner.useDisk')}</button>
+          <button className="btn" onClick={() => void app.keepMine(doc.id)}>{t('banner.keepMine')}</button>
         </>
       )}
     </div>
@@ -35,16 +35,16 @@ export function StatusBar() {
   if (!doc) return null
   return (
     <footer className="statusbar">
-      <span className="ellipsis" title={doc.path ?? undefined}>{doc.path ? dirName(doc.path) : '尚未保存到文件'}</span>
+      <span className="ellipsis" title={doc.path ?? undefined}>{doc.path ? dirName(doc.path) : t('status.notOnDisk')}</span>
       <span className="spacer" />
       {viewMode === 'split' && (
-        <button aria-pressed={sync} title="编辑区和预览一起滚动" onClick={() => void app.updateSettings({ syncScroll: !sync })}>
-          同步滚动{sync ? '：开' : '：关'}
+        <button aria-pressed={sync} title={t('status.syncTitle')} onClick={() => void app.updateSettings({ syncScroll: !sync })}>
+          {t(sync ? 'status.syncOn' : 'status.syncOff')}
         </button>
       )}
-      {viewMode !== 'read' && cursor && <span>第 {cursor.line} 行，第 {cursor.column} 列</span>}
+      {viewMode !== 'read' && cursor && <span>{t('status.position', { line: String(cursor.line), column: String(cursor.column) })}</span>}
       <WordCount />
-      <span>{doc.dirty ? '未保存' : doc.path ? '已保存' : ''}</span>
+      <span>{doc.dirty ? t('status.unsaved') : doc.path ? t('status.saved') : ''}</span>
     </footer>
   )
 }
@@ -54,16 +54,16 @@ export function Welcome() {
   return (
     <div className="welcome">
       <div className="welcome-inner">
-        <h1>{APP_NAME}</h1>
-        <p>把 Markdown 文件或文件夹拖进窗口，或者：</p>
+        <h1>{t('app.name')}</h1>
+        <p>{t('welcome.hint')}</p>
         <div className="welcome-actions">
-          <button className="btn primary" onClick={() => app.run('file.open')}>打开文件 <kbd>{keyLabel('⌘O')}</kbd></button>
-          <button className="btn" onClick={() => app.run('file.openFolder')}>打开文件夹 <kbd>{keyLabel('⇧⌘O')}</kbd></button>
-          <button className="btn" onClick={() => app.run('file.new')}>新建文档 <kbd>{keyLabel('⌘N')}</kbd></button>
+          <button className="btn primary" onClick={() => app.run('file.open')}>{t('welcome.open')} <kbd>{keyLabel('⌘O')}</kbd></button>
+          <button className="btn" onClick={() => app.run('file.openFolder')}>{t('welcome.openFolder')} <kbd>{keyLabel('⇧⌘O')}</kbd></button>
+          <button className="btn" onClick={() => app.run('file.new')}>{t('cmd.file.new')} <kbd>{keyLabel('⌘N')}</kbd></button>
         </div>
         {recent.length > 0 && (
           <section>
-            <h2>最近打开</h2>
+            <h2>{t('menu.recent')}</h2>
             {recent.slice(0, 8).map((p) => (
               <button key={p} className="recent" title={p} onClick={() => void app.openPath(p)}>
                 <span>{baseName(p)}</span><span className="ellipsis">{dirName(p)}</span>
@@ -80,10 +80,10 @@ export function Toasts() {
   const toasts = useApp((s) => s.toasts)
   return (
     <div className="toasts" role="status">
-      {toasts.map((t) => (
-        <div key={t.id} className={`toast ${t.kind}`} onClick={() => app.dismissToast(t.id)}>
-          <span>{t.text}</span>
-          {t.action && <button onClick={t.action.run}>{t.action.label}</button>}
+      {toasts.map((toast) => (
+        <div key={toast.id} className={`toast ${toast.kind}`} onClick={() => app.dismissToast(toast.id)}>
+          <span>{toast.text}</span>
+          {toast.action && <button onClick={toast.action.run}>{toast.action.label}</button>}
         </div>
       ))}
     </div>

@@ -1,4 +1,5 @@
 import { useEffect, useRef, type PointerEvent as ReactPointerEvent } from 'react'
+import { t } from '@shared/i18n'
 import { DiagramEditor } from '../diagram/DiagramEditor'
 import { createEditor } from '../editor'
 import { createPreview } from '../preview'
@@ -27,6 +28,8 @@ export function App() {
   const previewFind = useApp((s) => s.previewFind)
   const diagram = useApp((s) => s.diagram)
   const dark = useApp((s) => s.dark)
+  // Nothing below is memoised, so rendering again from here translates everything.
+  useApp((s) => s.settings.language)
 
   useEffect(() => {
     const { settings } = store.get()
@@ -108,13 +111,13 @@ export function App() {
         <main className="main">
           <Banner />
           <div className="panes" ref={panes} style={{ '--split': splitRatio } as React.CSSProperties} hidden={!hasDoc}>
-            <section className="pane pane-editor" aria-label="编辑器">
+            <section className="pane pane-editor" aria-label={t('pane.editor')}>
               {!focusMode && <Toolbar />}
               <div className="host" ref={editorHost} />
             </section>
-            <div className="splitter" role="separator" aria-orientation="vertical" aria-label="调整分栏宽度"
+            <div className="splitter" role="separator" aria-orientation="vertical" aria-label={t('pane.resize')}
               onPointerDown={dragSplit} onDoubleClick={() => app.setSplitRatio(0.5)} />
-            <section className="pane pane-preview" aria-label="预览">
+            <section className="pane pane-preview" aria-label={t('pane.preview')}>
               {previewFind && <PreviewFind host={previewHost} />}
               <div className="host" ref={previewHost} />
             </section>
@@ -142,5 +145,5 @@ async function openDropped(files: File[]): Promise<void> {
     else if (isMarkdown(item.path)) await app.openPath(item.path)
     else skipped++
   }
-  if (skipped) app.toast('只能打开 Markdown 文件、文本文件或文件夹')
+  if (skipped) app.toast(t('drop.onlyMarkdown'))
 }

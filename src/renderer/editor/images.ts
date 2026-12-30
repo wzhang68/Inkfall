@@ -1,6 +1,7 @@
 import { isolateHistory } from '@codemirror/commands'
 import { EditorSelection, type EditorState, StateEffect, StateField, type TransactionSpec } from '@codemirror/state'
 import { Decoration, EditorView, WidgetType } from '@codemirror/view'
+import { t } from '@shared/i18n'
 import { linkDestination } from './text'
 
 /** A place where images will be inserted once they have been saved. */
@@ -19,7 +20,7 @@ class PlaceholderWidget extends WidgetType {
   toDOM(): HTMLElement {
     const span = document.createElement('span')
     span.className = 'md-image-pending'
-    span.textContent = '正在保存图片…'
+    span.textContent = t('editor.savingImage')
     return span
   }
 }

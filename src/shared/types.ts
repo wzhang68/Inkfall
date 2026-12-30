@@ -1,11 +1,14 @@
 /** Contract between main, preload and renderer. Paths are absolute, lines are 0-based. */
 
+import type { Language } from './i18n'
 import { isWindowsPath } from './paths'
 
 export type ViewMode = 'edit' | 'split' | 'read'
 export type ThemeMode = 'system' | 'light' | 'dark'
 
 export interface Settings {
+  /** of the interface */
+  language: Language
   theme: ThemeMode
   /** px */
   editorFontSize: number
@@ -31,6 +34,7 @@ export interface Settings {
 }
 
 export const DEFAULT_SETTINGS: Settings = {
+  language: 'en',
   theme: 'system',
   editorFontSize: 15,
   previewFontSize: 16,
@@ -41,7 +45,7 @@ export const DEFAULT_SETTINGS: Settings = {
   syncScroll: true,
   autoSave: false,
   imageFolder: 'assets',
-  dictationLanguage: 'zh-CN',
+  dictationLanguage: 'en-US',
   dictationCleanup: true,
   wordGoal: 0
 }

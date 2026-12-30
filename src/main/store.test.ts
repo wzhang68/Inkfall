@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { DEFAULT_SETTINGS, type Session } from '@shared/types'
 import { restoreBounds, validateWindowState } from './bounds'
-import { addRecent, JsonStore, pathList, validateSession, validateSettings, validateStoredSession } from './store'
+import { addRecent, initialSettings, JsonStore, pathList, validateSession, validateSettings, validateStoredSession } from './store'
 
 describe('JsonStore', () => {
   let dir: string
@@ -97,4 +97,15 @@ describe('window bounds', () => {
     expect(validateWindowState({ bounds: { x: 1 } })).toEqual({ bounds: null, maximized: false })
     expect(validateWindowState(undefined)).toEqual({ bounds: null, maximized: false })
   })
+})
+
+it('starts in the language of the system, but keeps Chinese for settings from before there was a choice', () => {
+  const load = (raw: unknown): unknown[] => {
+    const s = validateSettings(raw, initialSettings(raw, ['ja-JP', 'en-US']))
+    return [s.language, s.dictationLanguage]
+  }
+  expect(load(undefined)).toEqual(['ja', 'ja-JP'])
+  expect(load({ theme: 'dark' })).toEqual(['zh', 'zh-CN'])
+  expect(load({ language: 'ko', dictationLanguage: 'es-MX' })).toEqual(['ko', 'es-MX'])
+  expect(load({ language: 'xx' })).toEqual(['zh', 'zh-CN'])
 })

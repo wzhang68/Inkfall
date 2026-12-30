@@ -1,0 +1,2 @@
+NSMicrophoneUsageDescription = "音声入力にはマイクが必要です。";
+NSSpeechRecognitionUsageDescription = "音声入力では、Apple の音声認識を使って話した内容を文字にします。";

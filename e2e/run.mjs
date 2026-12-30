@@ -8,7 +8,7 @@ import { join } from 'node:path'
 import { _electron } from 'playwright-core'
 import electronPath from 'electron'
 
-const SUITES = ['editing', 'navigation', 'voice', 'writing', 'drawing', 'windows']
+const SUITES = ['editing', 'navigation', 'voice', 'writing', 'drawing', 'windows', 'languages']
 const suite = process.argv[2]
 if (!suite) {
   const results = await Promise.all(SUITES.map((name) => new Promise((done) => {
@@ -28,6 +28,10 @@ const sample = join(notes, '示例.md')
 const second = join(notes, '子目录/第二篇.md')
 await cp(join(root, 'e2e/fixtures/notes'), notes, { recursive: true })
 await mkdir(shots, { recursive: true })
+// Otherwise the language would be that of the computer. Settings without a language are from
+// before there was a choice and mean Chinese.
+await mkdir(join(work, 'profile'))
+await writeFile(join(work, 'profile/settings.json'), '{"theme":"system"}')
 
 const errors = []
 let app, page
@@ -38,6 +42,7 @@ async function launch(...args) {
     env: { ...process.env, MDV_USER_DATA: join(work, 'profile'), MDV_DICTATION_HELPER: join(root, 'e2e/fake-dictation.sh') }
   })
   page = await app.firstWindow()
+  page.setDefaultTimeout(10000)
   page.on('pageerror', (e) => errors.push(String(e)))
   page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()) })
   // Windows of parallel suites must not steal each other's focus.
@@ -467,6 +472,128 @@ const suites = {
       await shot('windows-drawing')
       await page.keyboard.press('Control+Enter')
       await page.locator('.diagram').waitFor({ state: 'detached' })
+    })
+  },
+
+  async languages() {
+    await launch(notes, sample)
+    await preview().locator('svg[id^=mdd]').waitFor({ timeout: 15000 })
+    const menuLabels = () => app.evaluate(({ Menu }) => {
+      const all = (menu) => menu.items.flatMap((i) => [i.id?.startsWith('file.') || i.label ? i.label : '', ...(i.submenu ? all(i.submenu) : [])])
+      // The recent files are listed by name.
+      return all(Menu.getApplicationMenu()).filter((l) => l && !/\.md$/.test(l))
+    })
+    /** Everything the interface says, without the document, file names and languages under their own names. */
+    const visibleTexts = () => page.evaluate(() => {
+      const skip = '.cm-content, .cm-gutters, .md-body, .tab, .recent, .tree, .side-head, option, .ellipsis, .dg-canvas svg, .dg-result pre'
+      const out = []
+      for (const el of document.querySelectorAll('body *')) {
+        if (el.closest(skip) || !el.getClientRects().length) continue
+        for (const name of ['title', 'aria-label', 'placeholder']) if (el.getAttribute(name)) out.push(el.getAttribute(name))
+        for (const n of el.childNodes) if (n.nodeType === 3 && n.data.trim()) out.push(n.data.trim())
+      }
+      return out
+    })
+    /** Texts that are cut off, wrap inside a control, or stick out of the window or their dialog. */
+    const misfits = () => page.evaluate(() => {
+      const bad = []
+      for (const el of document.querySelectorAll('button, .statusbar > *, .dialog *, .stats *, .dg-bar *, .dg-status *, .dg-inspector *, .side-tabs *')) {
+        if (!el.getClientRects().length || el.closest('svg, .ellipsis, .tab, .cm-content, .md-body, .tree')) continue
+        const r = el.getBoundingClientRect()
+        const text = (el.textContent || el.title).trim().slice(0, 50)
+        const scrolled = el.closest('.dialog-body, .toolbar, .tabs, .picker-list')
+        if (el.scrollWidth > el.clientWidth + 1 && el.clientWidth && !el.matches('input, select')) bad.push(`cut off: ${text}`)
+        if (r.left < -1 || r.right > innerWidth + 1 || (!scrolled && r.bottom > innerHeight + 1)) bad.push(`outside: ${text}`)
+        if (el.tagName === 'BUTTON' && !el.closest('.sidebar .tree') && el.textContent.trim() && r.height > 0) {
+          const range = document.createRange()
+          range.selectNodeContents(el)
+          if (range.getBoundingClientRect().height > r.height + 2) bad.push(`taller than its button: ${text}`)
+        }
+      }
+      // The items of the status bar and of the drawing tool's bar must not run into each other.
+      for (const bar of document.querySelectorAll('.statusbar, .dg-bar')) {
+        const items = [...bar.children].filter((c) => c.getClientRects().length).map((c) => [c.textContent.slice(0, 30), c.getBoundingClientRect()])
+        items.forEach(([text, r], i) => { if (i && r.left < items[i - 1][1].right - 1) bad.push(`overlaps: ${text}`) })
+      }
+      return bad
+    })
+    const choose = async (id) => {
+      await command('app.settings')
+      await page.locator('.dialog select').first().selectOption(id)
+    }
+    const problems = []
+    const check = async (id, where) => {
+      const foreign = { en: /[\u3040-\u30ff\u4e00-\u9fff\uac00-\ud7af]/, es: /[\u3040-\u30ff\u4e00-\u9fff\uac00-\ud7af]/, ko: /[\u3040-\u30ff\u4e00-\u9fff]/, ja: /[\uac00-\ud7af]/, zh: /[\u3040-\u30ff\uac00-\ud7af]/ }[id]
+      const texts = [...await visibleTexts(), ...await menuLabels()]
+      // A key such as side.files means that a text was not looked up.
+      problems.push(...texts.filter((t) => foreign.test(t) || /^[a-z]+(\.[\w-]+)+$/i.test(t)).map((t) => `${id} ${where}: ${t}`))
+      problems.push(...(await misfits()).map((m) => `${id} ${where}: ${m}`))
+      await shot(`lang-${id}-${where}`)
+    }
+
+    await step('settings from before the choice stay Chinese', async () => {
+      assert.equal(await page.evaluate(() => document.documentElement.lang), 'zh-CN')
+      assert.ok((await menuLabels()).includes('打开文件…'))
+    })
+
+    const sheets = { en: 'Keyboard Shortcuts', ja: 'キーボードショートカット', ko: '키보드 단축키', es: 'Atajos de teclado', zh: '键盘快捷键' }
+    for (const [id, title] of Object.entries(sheets)) {
+      await step(`${id}: everything is translated at once and fits`, async () => {
+        // An open search panel must not keep the old language either.
+        await command('edit.replace')
+        await choose(id)
+        await until('menu translated', async () => (await menuLabels()).includes(title))
+        await check(id, 'settings')
+        await page.keyboard.press('Escape')
+        await command('edit.replace')
+        await page.locator('.md-find').waitFor()
+        await page.locator('.word-count').click()
+        await check(id, 'main')
+        await page.locator('.word-count').click()
+        await page.keyboard.press('Escape')
+        await command('app.shortcuts')
+        await page.getByRole('dialog', { name: title }).waitFor()
+        await check(id, 'shortcuts')
+        await page.keyboard.press('Escape')
+        await command('nav.commandPalette')
+        await check(id, 'palette')
+        await page.keyboard.press('Escape')
+        await preview().locator('.md-diagram').first().dblclick()
+        await page.locator('.dg-node').first().click()
+        // A trial click fails if something covers the button, as the open search panel once did.
+        await page.locator('.dg-inspector button').first().click({ trial: true })
+        await check(id, 'drawing')
+        await page.locator('.dg-edge .dg-hit').first().click({ force: true })
+        await check(id, 'drawing-line')
+        await page.getByRole('button', { name: { en: 'Cancel', ja: 'キャンセル', ko: '취소', es: 'Cancelar', zh: '取消' }[id], exact: true }).click()
+        await page.locator('.diagram').waitFor({ state: 'detached' })
+      })
+    }
+    await step('nothing is untranslated, cut off or overlapping', async () => assert.deepEqual([...new Set(problems)], []))
+
+    await step('the document keeps its place, and the choice survives a restart', async () => {
+      await command('view.read')
+      await preview().hover()
+      await page.mouse.wheel(0, 500)
+      const top = () => preview().locator('.md-preview').evaluate((el) => el.scrollTop)
+      await until('scrolled', async () => (await top()) > 100)
+      await page.waitForTimeout(300)
+      const before = await top()
+      await choose('ko')
+      await page.waitForTimeout(300)
+      assert.ok(Math.abs((await top()) - before) < 60, `${before} -> ${await top()}`)
+      await page.keyboard.press('Escape')
+      await app.close()
+      await launch()
+      assert.equal(await page.evaluate(() => document.documentElement.lang), 'ko')
+      await command('file.closeTab')
+      await page.getByText('Markdown 파일이나 폴더를 창으로').waitFor()
+      await check('ko', 'welcome')
+      await command('file.new')
+      await page.locator('.tab', { hasText: '무제.md' }).waitFor()
+      await command('insert.table')
+      await preview().locator('th', { hasText: '제목 1' }).waitFor()
+      assert.deepEqual(problems, [])
     })
   },
 

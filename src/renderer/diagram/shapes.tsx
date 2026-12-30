@@ -1,9 +1,8 @@
 import { borderPoint, sizeOf, type Diagram, type DiagramEdge, type DiagramNode, type EdgeStyle, type Point, type Shape } from './model'
 
-export const SHAPES: [Shape, string][] = [
-  ['rect', '矩形（步骤）'], ['round', '圆角矩形'], ['stadium', '体育场形（开始/结束）'], ['diamond', '菱形（判断）'], ['circle', '圆形'], ['cylinder', '圆柱（数据库）']
-]
-export const EDGE_STYLES: [EdgeStyle, string][] = [['arrow', '箭头'], ['line', '直线'], ['dotted', '虚线箭头'], ['thick', '粗箭头']]
+/** Their names are the texts dg.<name>. */
+export const SHAPES: Shape[] = ['rect', 'round', 'stadium', 'diamond', 'circle', 'cylinder']
+export const EDGE_STYLES: EdgeStyle[] = ['arrow', 'line', 'dotted', 'thick']
 
 /** Outline of a shape centred on 0,0. */
 export function Outline({ shape, w, h }: { shape: Shape; w: number; h: number }) {

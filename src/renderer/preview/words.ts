@@ -2,7 +2,7 @@ import type { Token } from 'markdown-it'
 import type { CountSelection, TextStats } from './types'
 
 export interface TextCount {
-  /** Han, kana and hangul characters */
+  /** Han and kana characters. Korean puts spaces between words, so it is counted by word. */
   cjk: number
   /** runs of other letters and digits */
   latin: number
@@ -16,7 +16,7 @@ export interface BlockCount extends TextCount {
   paragraphs: number
 }
 
-const CJK_SCRIPTS = '\\p{Script=Han}\\p{Script=Hiragana}\\p{Script=Katakana}\\p{Script=Hangul}'
+const CJK_SCRIPTS = '\\p{Script=Han}\\p{Script=Hiragana}\\p{Script=Katakana}'
 const CJK = new RegExp(`[${CJK_SCRIPTS}]`, 'gu')
 // An apostrophe inside an English word is not Chinese punctuation.
 const PUNCTUATION = /[\u3001-\u303f\uff01-\uff0f\uff1a-\uff20\uff3b-\uff40\uff5b-\uff65…—·]|(?<![A-Za-z])[“”‘’]/gu

@@ -125,6 +125,7 @@ describe('word count', () => {
     const stats = countWords('---\ntitle: ignored\n---\n\n# 你好 world\n\n**don\'t** stop [链接](https://example.com)，好。\n\n- 一\n- 二\n\n$x+y$ 尾')
     expect(stats).toEqual({ words: 11, withPunctuation: 13, cjk: 8, latin: 3, chars: 24, paragraphs: 2, minutes: 1 })
     expect(countWords('字'.repeat(1200)).minutes).toBe(3)
+    expect(countWords('오늘은 날씨가 좋다').words).toBe(3)
   })
 
   test('counts a selection without disturbing the cached document', () => {

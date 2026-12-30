@@ -4,6 +4,7 @@ import { constants } from 'node:fs'
 import { access, copyFile, lstat, mkdir, open, readFile, realpath, rename, rm, stat, writeFile } from 'node:fs/promises'
 import { basename, dirname, extname, isAbsolute, join, parse, relative, sep } from 'node:path'
 import { promisify } from 'node:util'
+import { t } from '@shared/i18n'
 import type { Api, Eol, FileData, ReadError, Result, WriteError, WriteRequest } from '@shared/types'
 import { errorCode, errorMessage, fail, ok } from './errors'
 import { extensionOf, IMAGE_TYPES, invalidNameReason, isMarkdown, safeName } from './paths'
@@ -39,14 +40,14 @@ export function encodeText(content: string, eol: Eol, bom: boolean): string {
 export async function readTextFile(path: string): Promise<Result<FileData, ReadError>> {
   try {
     const info = await stat(path)
-    if (!info.isFile()) return fail('io', '这不是一个普通文件')
-    if (info.size > MAX_FILE_SIZE) return fail('too-large', '文件超过 20 MB，无法打开')
+    if (!info.isFile()) return fail('io', t('io.notRegular'))
+    if (info.size > MAX_FILE_SIZE) return fail('too-large', t('io.tooLarge'))
     // mtime is taken before reading: if the file changes meanwhile, the next save reports a conflict.
     const decoded = decodeText(await readFile(path))
     return ok({ path, name: basename(path), ...decoded, mtimeMs: info.mtimeMs })
   } catch (error) {
-    if (error instanceof NotTextError) return fail('not-utf8', '文件不是 UTF-8 编码的文本')
-    if (errorCode(error) === 'ENOENT') return fail('not-found', '文件不存在')
+    if (error instanceof NotTextError) return fail('not-utf8', t('io.notText'))
+    if (errorCode(error) === 'ENOENT') return fail('not-found', t('io.ENOENT'))
     return fail('io', errorMessage(error))
   }
 }
@@ -134,7 +135,7 @@ export async function writeTextFile(req: WriteRequest): Promise<Result<{ mtimeMs
     const data = encodeText(req.content, req.eol, req.bom)
     return ok({ mtimeMs: await atomicWrite(req.path, data, { expectedMtimeMs: req.expectedMtimeMs, keepAttributes: true }) })
   } catch (error) {
-    if (error instanceof ConflictError) return fail('conflict', '文件已在磁盘上被修改或删除')
+    if (error instanceof ConflictError) return fail('conflict', t('io.conflict'))
     return fail('io', errorMessage(error))
   }
 }
@@ -150,7 +151,7 @@ export async function createMarkdownFile(dir: string, name: string): ReturnType<
     await writeFile(path, '', { flag: 'wx' })
     return ok(path)
   } catch (error) {
-    if (errorCode(error) === 'EEXIST') return fail('exists', `“${fileName}”已存在`)
+    if (errorCode(error) === 'EEXIST') return fail('exists', t('io.exists', { name: fileName }))
     return fail('io', errorMessage(error))
   }
 }
@@ -174,7 +175,7 @@ export async function renameEntry(path: string, newName: string): ReturnType<Api
     const existing = await lstat(target, { bigint: true }).catch(() => null)
     // Same inode: only the letter case changes on a case-insensitive volume.
     if (existing && !(existing.ino === source.ino && existing.dev === source.dev)) {
-      return fail('exists', `“${name}”已存在`)
+      return fail('exists', t('io.exists', { name }))
     }
     await patientRename(path, target)
     return ok(target)
@@ -195,7 +196,7 @@ export async function writeImage(
   suggestedName: string,
   data: Uint8Array
 ): ReturnType<Api['saveImage']> {
-  if (!(extensionOf(suggestedName) in IMAGE_TYPES)) return fail('io', '不支持的图片格式')
+  if (!(extensionOf(suggestedName) in IMAGE_TYPES)) return fail('io', t('io.imageType'))
   const { name, ext } = parse(safeName(suggestedName))
   // 60 characters stay below the 255 byte limit in any script, with room for the suffix.
   const stem = [...name.replace(/^\.+/, '').trim()].slice(0, 60).join('') || 'image'

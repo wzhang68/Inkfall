@@ -1,4 +1,5 @@
 import { EditorSelection, type EditorState, type SelectionRange, type TransactionSpec } from '@codemirror/state'
+import { t } from '@shared/i18n'
 import { toggleInline } from './inline'
 import { enclosing } from './language'
 import { formatTable } from './table'
@@ -97,8 +98,9 @@ export function insertRule(state: EditorState): TransactionSpec {
 }
 
 export function insertTable(state: EditorState): TransactionSpec {
-  const first = '标题 1'
-  const rows = formatTable([`| ${first} | 标题 2 | 标题 3 |`, '| --- | --- | --- |', '|  |  |  |', '|  |  |  |'])
+  const heading = t('editor.heading')
+  const first = `${heading} 1`
+  const rows = formatTable([`| ${first} | ${heading} 2 | ${heading} 3 |`, '| --- | --- | --- |', '|  |  |  |', '|  |  |  |'])
   return insertBlock(state, rows.join('\n'), 2, { head: 2 + first.length })
 }
 

@@ -1,7 +1,7 @@
 {
   "name": "inkfall",
   "productName": "Inkfall",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "description": "A fast, friendly Markdown viewer and editor",
   "private": true,
   "type": "module",
@@ -77,8 +77,8 @@
       "hardenedRuntime": false,
       "minimumSystemVersion": "13.0",
       "extendInfo": {
-        "NSMicrophoneUsageDescription": "语音输入需要使用麦克风。",
-        "NSSpeechRecognitionUsageDescription": "语音输入使用苹果的语音识别把说的话转成文字。",
+        "NSMicrophoneUsageDescription": "Voice input needs the microphone.",
+        "NSSpeechRecognitionUsageDescription": "Voice input uses Apple’s speech recognition to turn what you say into text.",
         "LSHasLocalizedDisplayName": true
       },
       "binaries": [
@@ -90,13 +90,16 @@
           "to": "mdv-dictation"
         },
         {
-          "from": "build/zh_CN.lproj",
-          "to": "zh_CN.lproj"
+          "from": "build/lproj",
+          "to": "."
         }
       ],
       "electronLanguages": [
+        "en",
         "zh_CN",
-        "en"
+        "ja",
+        "ko",
+        "es"
       ],
       "artifactName": "Inkfall-${version}-mac-${arch}.${ext}"
     },
@@ -123,8 +126,11 @@
         }
       ],
       "electronLanguages": [
+        "en-US",
         "zh-CN",
-        "en-US"
+        "ja",
+        "ko",
+        "es"
       ]
     },
     "nsis": {
@@ -132,12 +138,15 @@
       "perMachine": false,
       "allowToChangeInstallationDirectory": true,
       "installerLanguages": [
+        "en_US",
         "zh_CN",
-        "en_US"
+        "ja_JP",
+        "ko_KR",
+        "es_ES"
       ],
-      "shortcutName": "落墨 Inkfall",
+      "shortcutName": "Inkfall",
       "artifactName": "Inkfall-${version}-windows-x64-setup.${ext}",
-      "uninstallDisplayName": "落墨 Inkfall ${version}"
+      "uninstallDisplayName": "Inkfall ${version}"
     }
   },
   "author": "wzhang68"

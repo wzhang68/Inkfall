@@ -1,4 +1,5 @@
 import katex from 'katex'
+import { t } from '@shared/i18n'
 import { highlightCode, languageLabel } from './highlight'
 import { LruCache } from './lruCache'
 import { sanitizeWidget } from './sanitize'
@@ -35,7 +36,7 @@ function mathHtml(tex: string, displayMode: boolean, mode: RenderMode): string {
       return katex.renderToString(tex, { output, displayMode, throwOnError: false, strict: 'ignore', maxSize: 50, errorColor: 'var(--danger)' })
     } catch {
       // Only for errors outside TeX itself, such as a stack overflow in deeply nested input.
-      return '<span class="katex-error">公式过于复杂</span>'
+      return `<span class="katex-error">${t('preview.mathTooComplex')}</span>`
     }
   })
 }
@@ -83,7 +84,7 @@ function createCode(lang: string, code: Element, mode: RenderMode): HTMLElement 
   if (mode === 'app') {
     const button = create('button', 'md-copy')
     button.type = 'button'
-    button.textContent = '复制'
+    button.textContent = t('preview.copy')
     box.append(button)
   }
   const pre = document.createElement('pre')

@@ -8,7 +8,7 @@ const ORDER = '⌃⌥⇧⌘'
 it('shows the same shortcuts as the native menu', () => {
   const menu = readFileSync('src/main/menu.ts', 'utf8')
   const native = new Map<string, string>()
-  for (const [, id, keys] of menu.matchAll(/item\('[^']+', '([^']+)'(?:, '([^']+)')?\)/g)) {
+  for (const [, id, keys] of menu.matchAll(/item\('([^']+)'(?:, '([^']+)')?\)/g)) {
     if (native.has(id)) continue
     const parts = (keys ?? '').split('+').filter(Boolean).map((k) => SYMBOLS[k] ?? k)
     const key = parts.pop() ?? ''

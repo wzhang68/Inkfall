@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent, type WheelEvent } from 'react'
+import { t } from '@shared/i18n'
 import { keyLabel, modKey } from '../app/keyLabel'
 import { createPreview } from '../preview'
 import { toMermaid } from './mermaidText'
@@ -18,7 +19,7 @@ interface View { x: number; y: number; k: number }
 const GRID = 10
 const snap = (v: number): number => Math.round(v / GRID) * GRID
 const HANDLES: [string, number, number][] = [['top', 0, -1], ['right', 1, 0], ['bottom', 0, 1], ['left', -1, 0]]
-const DIRECTIONS: [Direction, string][] = [['TD', '从上到下'], ['LR', '从左到右'], ['BT', '从下到上'], ['RL', '从右到左']]
+const DIRECTIONS: Direction[] = ['TD', 'LR', 'BT', 'RL']
 
 /** What the app can ask of an open editor. */
 export interface DiagramSession {
@@ -255,7 +256,7 @@ export function DiagramEditor({ initial, editing, dark, onDone, onCancel, onSess
     if (from && to && from !== to) connect(from.id, points.at(-1)!, to)
     else if (seen.kind === 'shape' && !(from && from === to)) place(seen.shape, seen.center)
     else if (from && !to) connect(from.id, points.at(-1)!, undefined)
-    else if (!from) setHint(to ? '连线要从一个图形画到另一个图形' : '没认出来：试试画一个封闭的方框、菱形或圆，或者从一个图形画到另一个')
+    else if (!from) setHint(t(to ? 'dg.lineHint' : 'dg.unclear'))
   }
 
   const onDoubleClick = (e: React.MouseEvent): void => {
@@ -313,32 +314,32 @@ export function DiagramEditor({ initial, editing, dark, onDone, onCancel, onSess
   const edgesPicked = d.edges.filter((e) => selected.has(e.id))
   const connecting = drag?.kind === 'connect' ? d.nodes.find((n) => n.id === drag.from) : undefined
   const texting = textOf ? (d.nodes.find((n) => n.id === textOf) ?? d.edges.find((e) => e.id === textOf)) : undefined
-  const toolButton = (t: Tool, title: string, content: React.ReactNode): React.ReactNode => (
-    <button key={t} title={title} aria-label={title} aria-pressed={tool === t} onClick={() => { setTool(t); root.current!.focus() }}>{content}</button>
+  const toolButton = (kind: Tool, title: string, content: React.ReactNode): React.ReactNode => (
+    <button key={kind} title={title} aria-label={title} aria-pressed={tool === kind} onClick={() => { setTool(kind); root.current!.focus() }}>{content}</button>
   )
 
   return (
-    <div className="diagram" role="dialog" aria-modal aria-label="画图" tabIndex={-1} ref={root} onKeyDown={onKeyDown}>
+    <div className="diagram" role="dialog" aria-modal aria-label={t('dg.title')} tabIndex={-1} ref={root} onKeyDown={onKeyDown}>
       <header className="dg-bar">
         <div className="dg-group">
-          {toolButton('select', '选择和移动  V', '选择')}
-          {toolButton('pen', '手绘，自动识别成图形和箭头  P', '手绘')}
+          {toolButton('select', `${t('dg.selectTitle')}  V`, t('dg.select'))}
+          {toolButton('pen', `${t('dg.penTitle')}  P`, t('dg.pen'))}
         </div>
-        <div className="dg-group">{SHAPES.map(([shape, name]) => toolButton(shape, name, <ShapeIcon shape={shape} />))}</div>
+        <div className="dg-group">{SHAPES.map((shape) => toolButton(shape, t(`dg.${shape}`), <ShapeIcon shape={shape} />))}</div>
         <div className="dg-group">
-          <button title={`撤销  ${keyLabel('⌘Z')}`} disabled={!history.past.length} onClick={undo}>撤销</button>
-          <button title={`重做  ${keyLabel('⇧⌘Z')}`} disabled={!history.future.length} onClick={redo}>重做</button>
+          <button title={`${t('cmd.edit.undo')}  ${keyLabel('⌘Z')}`} disabled={!history.past.length} onClick={undo}>{t('cmd.edit.undo')}</button>
+          <button title={`${t('cmd.edit.redo')}  ${keyLabel('⇧⌘Z')}`} disabled={!history.future.length} onClick={redo}>{t('cmd.edit.redo')}</button>
         </div>
         <label className="dg-direction">
-          方向
+          <span>{t('dg.direction')}</span>
           <select className="input" value={d.direction ?? ''} onChange={(e) => commit({ ...d, direction: (e.target.value || null) as Direction | null })}>
-            <option value="">自动（{DIRECTIONS.find(([v]) => v === drawnDirection(d))![1]}）</option>
-            {DIRECTIONS.map(([v, name]) => <option key={v} value={v}>{name}</option>)}
+            <option value="">{t('dg.auto', { direction: t(`dg.${drawnDirection(d)}`) })}</option>
+            {DIRECTIONS.map((v) => <option key={v} value={v}>{t(`dg.${v}`)}</option>)}
           </select>
         </label>
         <span className="dg-space" />
-        <button className="btn" onClick={() => onCancel(changed)}>取消</button>
-        <button className="btn primary" disabled={!d.nodes.length} title={keyLabel('⌘↩')} onClick={() => onDone(code)}>{editing ? '更新图表' : '插入文档'}</button>
+        <button className="btn" onClick={() => onCancel(changed)}>{t('common.cancel')}</button>
+        <button className="btn primary" disabled={!d.nodes.length} title={keyLabel('⌘↩')} onClick={() => onDone(code)}>{t(editing ? 'dg.update' : 'dg.insert')}</button>
       </header>
       <div className="dg-body">
         <div className={`dg-canvas tool-${tool === 'select' || tool === 'pen' ? tool : 'place'}${drag?.kind === 'pan' ? ' panning' : ''}`} ref={canvas}
@@ -379,32 +380,32 @@ export function DiagramEditor({ initial, editing, dark, onDone, onCancel, onSess
               {drag?.kind === 'stroke' && <polyline className="dg-stroke" points={drag.points.map((p) => `${p.x},${p.y}`).join(' ')} />}
             </g>
           </svg>
-          {texting && <TextField key={texting.id} item={texting} at={'shape' in texting ? texting : paths.get(texting.id)!.middle} view={view} onDone={(t) => setText(texting.id, t)} />}
+          {texting && <TextField key={texting.id} item={texting} at={'shape' in texting ? texting : paths.get(texting.id)!.middle} view={view} onDone={(text) => setText(texting.id, text)} />}
           {!d.nodes.length && !drag && (
-            <p className="dg-empty">点一下上面的图形再点画布，或者选“手绘”直接画。<br />双击空白处也能新建。</p>
+            <p className="dg-empty">{t('dg.empty')}<br />{t('dg.empty2')}</p>
           )}
           {(nodesPicked.length > 0 || edgesPicked.length > 0) && !drag && (
             <div className="dg-inspector" onPointerDown={(e) => e.stopPropagation()} onDoubleClick={(e) => e.stopPropagation()}>
-              {nodesPicked.length > 0 && SHAPES.map(([shape, name]) => (
-                <button key={shape} title={`改成${name}`} aria-label={`改成${name}`} aria-pressed={nodesPicked.every((n) => n.shape === shape)} onClick={() => patchNodes({ shape })}><ShapeIcon shape={shape} /></button>
+              {nodesPicked.length > 0 && SHAPES.map((shape) => (
+                <button key={shape} title={t('dg.changeTo', { shape: t(`dg.${shape}`) })} aria-label={t('dg.changeTo', { shape: t(`dg.${shape}`) })} aria-pressed={nodesPicked.every((n) => n.shape === shape)} onClick={() => patchNodes({ shape })}><ShapeIcon shape={shape} /></button>
               ))}
               {edgesPicked.length > 0 && (
                 <>
-                  {EDGE_STYLES.map(([style, name]) => (
-                    <button key={style} aria-pressed={edgesPicked.every((e) => e.style === style)} onClick={() => patchEdges(() => ({ style }))}>{name}</button>
+                  {EDGE_STYLES.map((style) => (
+                    <button key={style} aria-pressed={edgesPicked.every((e) => e.style === style)} onClick={() => patchEdges(() => ({ style }))}>{t(`dg.${style}`)}</button>
                   ))}
-                  <button onClick={() => patchEdges((e) => ({ from: e.to, to: e.from }))}>反向</button>
+                  <button onClick={() => patchEdges((e) => ({ from: e.to, to: e.from }))}>{t('dg.reverse')}</button>
                 </>
               )}
-              {selected.size === 1 && <button onClick={() => setTextOf([...selected][0])}>改文字</button>}
-              <button className="danger" onClick={removeSelected}>删除</button>
+              {selected.size === 1 && <button onClick={() => setTextOf([...selected][0])}>{t('dg.editText')}</button>}
+              <button className="danger" onClick={removeSelected}>{t('dg.delete')}</button>
             </div>
           )}
           <div className="dg-status" onPointerDown={(e) => e.stopPropagation()} onDoubleClick={(e) => e.stopPropagation()}>
-            <span role="status">{hint || (tool === 'pen' ? '画方框、菱形或圆来新建图形，从一个图形画到另一个来连线' : tool === 'select' ? '拖动图形边上的圆点来连线，双击图形或连线来改文字' : '点一下画布放置图形')}</span>
-            <button aria-label="缩小" title="缩小" onClick={() => zoomAt(0.8)}>−</button>
-            <button title="适应画布" onClick={() => fit(d)}>{Math.round(view.k * 100)}%</button>
-            <button aria-label="放大" title="放大" onClick={() => zoomAt(1.25)}>＋</button>
+            <span role="status">{hint || t(tool === 'pen' ? 'dg.penHint' : tool === 'select' ? 'dg.selectHint' : 'dg.placeHint')}</span>
+            <button aria-label={t('dg.zoomOut')} title={t('dg.zoomOut')} onClick={() => zoomAt(0.8)}>−</button>
+            <button title={t('dg.fit')} onClick={() => fit(d)}>{Math.round(view.k * 100)}%</button>
+            <button aria-label={t('dg.zoomIn')} title={t('dg.zoomIn')} onClick={() => zoomAt(1.25)}>＋</button>
           </div>
         </div>
         <Result code={code} empty={!history.now.nodes.length} dark={dark} />
@@ -430,7 +431,7 @@ function TextField({ item, at, view, onDone }: { item: DiagramNode | DiagramEdge
   const { w } = 'shape' in item ? sizeOf({ ...item, text }) : { w: 120 }
   const rows = text.split('\n').length
   return (
-    <textarea ref={ref} className="dg-input" value={text} rows={rows} placeholder="输入文字" spellCheck={false} aria-label="文字"
+    <textarea ref={ref} className="dg-input" value={text} rows={rows} placeholder={t('dg.textPlaceholder')} spellCheck={false} aria-label={t('dg.text')}
       style={{ left: at.x * view.k + view.x, top: at.y * view.k + view.y, width: Math.max(110, w - 16), transform: `translate(-50%, -50%) scale(${view.k})` }}
       onPointerDown={(e) => e.stopPropagation()} onDoubleClick={(e) => e.stopPropagation()}
       onChange={(e) => setText(e.target.value)} onBlur={() => finish(text)}
@@ -462,16 +463,16 @@ function Result({ code, empty, dark }: { code: string; empty: boolean; dark: boo
   }, [])
   useEffect(() => preview.current?.setDark(dark), [dark])
   useEffect(() => {
-    const t = setTimeout(() => void preview.current?.render(empty ? '' : `\`\`\`mermaid\n${code}\n\`\`\``, null), 200)
-    return () => clearTimeout(t)
+    const timer = setTimeout(() => void preview.current?.render(empty ? '' : `\`\`\`mermaid\n${code}\n\`\`\``, null), 200)
+    return () => clearTimeout(timer)
   }, [code, empty])
   return (
     <aside className="dg-result">
-      <h2>文档中的效果</h2>
+      <h2>{t('dg.result')}</h2>
       <div className="dg-render" ref={host} />
-      <h2>Mermaid 代码</h2>
+      <h2>{t('dg.code')}</h2>
       <pre>{empty ? '' : code}</pre>
-      <p>图形的精确位置由 Mermaid 自动排列，顺序和方向会尽量跟着你画的来。</p>
+      <p>{t('dg.layoutNote')}</p>
     </aside>
   )
 }

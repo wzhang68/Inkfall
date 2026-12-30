@@ -1,4 +1,4 @@
-import { APP_NAME } from '@shared/appName'
+import { t } from '@shared/i18n'
 import type { Api, AppCommand, DictationEvent, EditorCommand, FileData, SearchHit, SessionTab, Settings, TreeNode, ViewMode } from '@shared/types'
 import type { CursorInfo, EditorHandle } from '../editor/types'
 import type { CountWords, ExportDocument, ExtractOutline, PreviewHandle, RichText, ToggleTask } from '../preview/types'
@@ -6,7 +6,8 @@ import { baseName, dirName, isInside } from '@shared/paths'
 import type { DiagramSession } from '../diagram/DiagramEditor'
 import { fromMermaid, insertFence, mermaidFences, replaceFence, UnsupportedDiagram } from '../diagram/mermaidText'
 import { emptyDiagram } from '../diagram/model'
-import { REVEAL } from './keyLabel'
+import { isMac, revealLabel, trashLabel } from './keyLabel'
+import { applyLanguage } from './language'
 import { polish } from './polish'
 import type { DictationState, Doc, Overlay, SidebarTab, Store, Toast } from './store'
 
@@ -21,20 +22,6 @@ export interface MarkdownTools {
 const AUTO_SAVE_DELAY = 1200
 const SESSION_DELAY = 800
 const FONT_RANGE = { min: 11, max: 28 }
-
-const READ_ERRORS: Record<string, string> = {
-  'not-found': '文件不存在',
-  'not-allowed': '没有访问权限',
-  'too-large': '文件太大（上限 20 MB）',
-  'not-utf8': '不是 UTF-8 文本文件',
-  io: '读取失败'
-}
-const FILE_ERRORS: Record<string, string> = {
-  exists: '同名文件已存在',
-  'invalid-name': '文件名无效',
-  'not-allowed': '没有访问权限',
-  io: '操作失败'
-}
 
 export const isMarkdown = (path: string): boolean => /\.(md|markdown|mdown|mkd|mdx|txt)$/i.test(path)
 
@@ -79,7 +66,7 @@ export class Controller {
       await this.restoreSession()
       this.store.set({ recent: await api.getRecentFiles() })
     } catch (e) {
-      this.toast(`启动时恢复状态失败：${String(e)}`, 'error')
+      this.toast(t('error.restore', { error: String(e) }), 'error')
     } finally {
       this.store.set({ ready: true })
       api.rendererReady()
@@ -162,7 +149,7 @@ export class Controller {
 
   private updateTitle(): void {
     const d = this.activeDoc
-    this.api.setTitle({ title: d?.name ?? APP_NAME, path: d?.path ?? null, dirty: d?.dirty ?? false })
+    this.api.setTitle({ title: d?.name ?? t('app.name'), path: d?.path ?? null, dirty: d?.dirty ?? false })
   }
 
   private watch(): void {
@@ -171,8 +158,9 @@ export class Controller {
 
   newDoc(content = ''): string {
     const taken = new Set(this.store.get().docs.map((d) => d.name))
-    let name = '未命名.md'
-    for (let n = 2; taken.has(name); n++) name = `未命名 ${n}.md`
+    const untitled = t('file.untitled')
+    let name = `${untitled}.md`
+    for (let n = 2; taken.has(name); n++) name = `${untitled} ${n}.md`
     const doc: Doc = {
       id: crypto.randomUUID(), path: null, name, eol: '\n', bom: false,
       mtimeMs: null, saved: '', dirty: content !== '', disk: 'ok'
@@ -201,7 +189,7 @@ export class Controller {
     }
     const r = await this.api.readFile(path)
     if (!r.ok) {
-      this.toast(`无法打开“${baseName(path)}”：${READ_ERRORS[r.error] ?? r.message}`, 'error')
+      this.toast(t('error.open', { name: baseName(path), reason: t(`read.${r.error}`) }), 'error')
       return null
     }
     const f = r.value
@@ -261,9 +249,9 @@ export class Controller {
     if (doc.dirty) {
       await this.activate(id)
       const choice = await this.api.confirm({
-        message: `要保存对“${doc.name}”的修改吗？`,
-        detail: '不保存的话，这些修改会丢失。',
-        buttons: ['保存', '不保存', '取消'],
+        message: t('save.ask', { name: doc.name }),
+        detail: t('save.askDetail'),
+        buttons: [t('cmd.file.save'), t('save.discard'), t('common.cancel')],
         cancelId: 2
       })
       if (choice === 2) return false
@@ -342,7 +330,7 @@ export class Controller {
       return true
     }
     if (r.error !== 'conflict') {
-      this.toast(`保存失败：${r.message}`, 'error')
+      this.toast(t('error.save', { reason: r.message }), 'error')
       return false
     }
     if (background) {
@@ -350,9 +338,9 @@ export class Controller {
       return false
     }
     const choice = await this.api.confirm({
-      message: `“${doc.name}”已被其他程序修改`,
-      detail: '覆盖会丢掉磁盘上的改动；重新载入会丢掉你在这里的改动（之后可以撤销）。',
-      buttons: ['覆盖', '重新载入', '取消'],
+      message: t('conflict.message', { name: doc.name }),
+      detail: t('conflict.detail'),
+      buttons: [t('conflict.overwrite'), t('conflict.reload'), t('common.cancel')],
       cancelId: 2,
       danger: true
     })
@@ -361,7 +349,7 @@ export class Controller {
     const latest = this.editor.getContent(id)
     const forced = await this.api.writeFile({ path: doc.path, content: latest, eol: doc.eol, bom: doc.bom, expectedMtimeMs: null })
     if (!forced.ok) {
-      this.toast(`保存失败：${forced.message}`, 'error')
+      this.toast(t('error.save', { reason: forced.message }), 'error')
       return false
     }
     this.markSaved(id, latest, forced.value.mtimeMs)
@@ -380,14 +368,14 @@ export class Controller {
     const path = await this.api.saveFileDialog(doc.path ? doc.name : this.suggestName(id), dir)
     if (!path) return false
     if (this.store.get().docs.some((d) => d.id !== id && d.path === path)) {
-      this.toast('这个文件已在另一个标签页中打开，请换个名字', 'error')
+      this.toast(t('error.openElsewhere'), 'error')
       return false
     }
     const content = this.editor.getContent(id)
     // The dialog has already asked about replacing an existing file.
     const r = await this.api.writeFile({ path, content, eol: doc.eol, bom: doc.bom, expectedMtimeMs: null })
     if (!r.ok) {
-      this.toast(`保存失败：${r.message}`, 'error')
+      this.toast(t('error.save', { reason: r.message }), 'error')
       return false
     }
     this.patchDoc(id, { path, name: baseName(path) })
@@ -402,7 +390,7 @@ export class Controller {
   private suggestName(id: string): string {
     const heading = this.tools.extractOutline(this.editor.getContent(id))[0]?.text
     const clean = heading?.replace(/[/\\:*?"<>|\n]/g, ' ').replace(/^\.+/, '').trim().slice(0, 60)
-    return clean ? `${clean}.md` : (this.doc(id)?.name ?? '未命名.md')
+    return clean ? `${clean}.md` : (this.doc(id)?.name ?? `${t('file.untitled')}.md`)
   }
 
   private scheduleAutoSave(id: string): void {
@@ -447,7 +435,7 @@ export class Controller {
     if (!path) return
     const r = await this.api.readFile(path)
     if (r.ok) this.adopt(id, r.value)
-    else this.toast(`无法重新载入：${READ_ERRORS[r.error]}`, 'error')
+    else this.toast(t('error.reload', { reason: t(`read.${r.error}`) }), 'error')
   }
 
   /** Dismisses the "changed on disk" banner; the next save overwrites the version seen now. */
@@ -463,7 +451,7 @@ export class Controller {
   async openFolder(path: string | null, quiet = false): Promise<void> {
     const r = await this.api.openFolder(path)
     if (!r.ok) {
-      if (!quiet) this.toast('无法打开文件夹', 'error')
+      if (!quiet) this.toast(t('error.openFolder'), 'error')
       return
     }
     this.store.set({
@@ -488,14 +476,14 @@ export class Controller {
     const file = isMarkdown(name) ? name : `${name}.md`
     const r = await this.api.createFile(dir, file)
     if (r.ok) await this.openPath(r.value)
-    else this.toast(`无法新建：${FILE_ERRORS[r.error]}`, 'error')
+    else this.toast(t('error.create', { reason: t(`change.${r.error}`) }), 'error')
   }
 
   async rename(path: string, newName: string): Promise<void> {
     if (newName === baseName(path)) return
     const r = await this.api.rename(path, newName)
     if (!r.ok) {
-      this.toast(`无法重命名：${FILE_ERRORS[r.error]}`, 'error')
+      this.toast(t('error.rename', { reason: t(`change.${r.error}`) }), 'error')
       return
     }
     for (const d of this.store.get().docs) {
@@ -510,15 +498,15 @@ export class Controller {
 
   async trash(node: TreeNode): Promise<void> {
     const choice = await this.api.confirm({
-      message: `要把“${node.name}”移到废纸篓吗？`,
-      buttons: ['移到废纸篓', '取消'],
+      message: t(isMac ? 'trash.ask.mac' : 'trash.ask.windows', { name: node.name }),
+      buttons: [trashLabel(), t('common.cancel')],
       cancelId: 1,
       danger: true
     })
     if (choice !== 0) return
     const r = await this.api.trash(node.path)
     if (!r.ok) {
-      this.toast(`无法删除：${FILE_ERRORS[r.error]}`, 'error')
+      this.toast(t('error.trash', { reason: t(`change.${r.error}`) }), 'error')
       return
     }
     for (const d of this.store.get().docs) {
@@ -572,7 +560,7 @@ export class Controller {
     const id = this.store.get().activeId
     if (!id) return null
     if (!this.doc(id)?.path) {
-      this.toast('先保存文档，图片会放在它旁边', 'info')
+      this.toast(t('image.saveFirst'), 'info')
       if (!(await this.save(id))) return null
     }
     const docPath = this.doc(id)?.path
@@ -584,7 +572,7 @@ export class Controller {
       docPath, folder: this.store.get().settings.imageFolder, suggestedName, data: await file.arrayBuffer()
     })
     if (r.ok) return r.value
-    this.toast(`图片保存失败：${r.message}`, 'error')
+    this.toast(t('error.image', { reason: r.message }), 'error')
     return null
   }
 
@@ -599,7 +587,7 @@ export class Controller {
     }
     const docPath = this.activeDoc?.path
     if (!docPath) {
-      this.toast('文档还没有保存，无法打开相对链接', 'info')
+      this.toast(t('link.saveFirst'), 'info')
       return
     }
     const target = await this.api.resolveLink(docPath, href)
@@ -707,10 +695,13 @@ export class Controller {
   }
 
   private applySettings(settings: Settings): void {
+    // First: everything that follows shows text.
+    applyLanguage(settings.language)
     this.store.set({ settings })
     this.editor.updateSettings(settings)
     this.preview.updateSettings(settings)
     this.applyTheme()
+    this.updateTitle()
   }
 
   async updateSettings(patch: Partial<Settings>): Promise<void> {
@@ -760,7 +751,7 @@ export class Controller {
       this.store.set({ diagram: { docId, initial, original: { body: fence.body, line: fence.start } } })
     } catch (e) {
       if (!(e instanceof UnsupportedDiagram)) throw e
-      this.toast(`这个图只能改代码：${e.message}`)
+      this.toast(t('dg.codeOnly', { reason: e.message }))
       this.onEditAt(fence.start + 1)
     }
   }
@@ -790,7 +781,9 @@ export class Controller {
 
   cancelDiagram = async (changed: boolean): Promise<void> => {
     if (changed) {
-      const choice = await this.api.confirm({ message: '要放弃这次画的内容吗？', buttons: ['放弃', '继续画'], cancelId: 1, danger: true })
+      const choice = await this.api.confirm({
+        message: t('dg.discardAsk'), buttons: [t('dg.discard'), t('dg.keep')], cancelId: 1, danger: true
+      })
       if (choice !== 0) return
     }
     this.store.set({ diagram: null })
@@ -847,8 +840,8 @@ export class Controller {
         this.insertDictation(d, d.text, true)
         const pane = e.error === 'mic-denied' ? 'microphone' : e.error === 'speech-denied' ? 'speech' : null
         this.toast(
-          pane ? `语音输入需要${pane === 'microphone' ? '麦克风' : '语音识别'}权限` : `语音输入中断：${e.message}`, 'error',
-          pane ? { label: '打开系统设置', run: () => void this.api.openPrivacySettings(pane) } : undefined
+          pane ? t(pane === 'microphone' ? 'dictation.needMic' : 'dictation.needSpeech') : t('dictation.interrupted', { reason: e.message }), 'error',
+          pane ? { label: t('dictation.openSettings'), run: () => void this.api.openPrivacySettings(pane) } : undefined
         )
       }
     }
@@ -858,7 +851,7 @@ export class Controller {
     this.store.set({ dictation: null })
     const text = this.store.get().settings.dictationCleanup ? polish(raw) : raw.trim()
     if (!text) {
-      if (!quiet) this.toast('没有听到内容')
+      if (!quiet) this.toast(t('dictation.nothing'))
       return
     }
     if (!this.doc(d.docId)) {
@@ -879,13 +872,13 @@ export class Controller {
     try {
       const html = await this.tools.exportDocument(this.editor.getContent(doc.id), { title, docPath: doc.path })
       const r = kind === 'html' ? await this.api.exportHtml(html, `${title}.html`) : await this.api.exportPdf(html, `${title}.pdf`)
-      if (!r.ok) this.toast(`导出失败：${r.message}`, 'error')
+      if (!r.ok) this.toast(t('error.export', { reason: r.message }), 'error')
       else if (r.value) {
         const path = r.value
-        this.toast(`已导出 ${baseName(path)}`, 'info', { label: REVEAL, run: () => void this.api.revealInFinder(path) })
+        this.toast(t('export.done', { name: baseName(path) }), 'info', { label: revealLabel(), run: () => void this.api.revealInFinder(path) })
       }
     } catch (e) {
-      this.toast(`导出失败：${String(e)}`, 'error')
+      this.toast(t('error.export', { reason: String(e) }), 'error')
     }
   }
 
@@ -902,9 +895,9 @@ export class Controller {
         'text/html': new Blob([html], { type: 'text/html' }),
         'text/plain': new Blob([source], { type: 'text/plain' })
       })])
-      this.toast(`已复制${selected.trim() ? '选中内容' : '全文'}，可直接粘贴到 Word、邮件等`)
+      this.toast(t(selected.trim() ? 'copy.selection' : 'copy.document'))
     } catch (e) {
-      this.toast(`复制失败：${String(e)}`, 'error')
+      this.toast(t('error.copy', { reason: String(e) }), 'error')
     }
   }
 
@@ -942,7 +935,7 @@ export class Controller {
       case 'view.focusMode': this.store.set({ focusMode: !s.focusMode }); return
       case 'view.typewriter':
         void this.updateSettings({ typewriter: !s.settings.typewriter })
-        this.toast(s.settings.typewriter ? '打字机模式已关闭' : '打字机模式已开启')
+        this.toast(t(s.settings.typewriter ? 'typewriter.off' : 'typewriter.on'))
         return
       case 'view.wordCount': if (id) this.setStatsOpen(!s.statsOpen); return
       case 'view.zoomIn': this.zoom(1); return

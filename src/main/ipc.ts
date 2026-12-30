@@ -1,6 +1,7 @@
 import { stat } from 'node:fs/promises'
 import { join } from 'node:path'
 import { dialog, Menu, ipcMain, nativeTheme, shell, type OpenDialogOptions, type SaveDialogOptions } from 'electron'
+import { language, setLanguage, t } from '@shared/i18n'
 import type { Session, Settings, TreeNode } from '@shared/types'
 import type { InvokeApi, RendererMessages } from '../preload/channels'
 import type { AccessControl } from './access'
@@ -24,6 +25,8 @@ interface Context {
   settingsStore: JsonStore<Settings>
   settings: Settings
   sessionStore: JsonStore<StoredSession>
+  /** the language of the interface was changed */
+  translate: () => void
 }
 
 export interface Ipc {
@@ -33,8 +36,6 @@ export interface Ipc {
   reset(): void
   refresh(): void
 }
-
-const NOT_ALLOWED = '没有访问此路径的权限'
 
 export function registerIpc(ctx: Context): Ipc {
   const { window, access, recent, settingsStore, sessionStore } = ctx
@@ -98,8 +99,8 @@ export function registerIpc(ctx: Context): Ipc {
       const { canceled, filePaths } = await openDialog({
         properties: ['openFile', 'multiSelections'],
         filters: [
-          { name: 'Markdown 与文本', extensions: [...MARKDOWN_EXTENSIONS, 'txt', 'text'] },
-          { name: '所有文件', extensions: ['*'] }
+          { name: t('dialog.markdown'), extensions: [...MARKDOWN_EXTENSIONS, 'txt', 'text'] },
+          { name: t('dialog.all'), extensions: ['*'] }
         ]
       })
       if (canceled) return []
@@ -121,7 +122,7 @@ export function registerIpc(ctx: Context): Ipc {
         defaultPath: defaultDir === null ? name : join(cleanPath(defaultDir), name),
         filters: [
           { name: 'Markdown', extensions: MARKDOWN_EXTENSIONS },
-          { name: '文本文件', extensions: ['txt'] }
+          { name: t('dialog.text'), extensions: ['txt'] }
         ]
       })
       if (path) await access.grantFile(path)
@@ -139,7 +140,7 @@ export function registerIpc(ctx: Context): Ipc {
 
     async readFile(rawPath) {
       const path = cleanPath(rawPath)
-      if (!(await access.isFileAllowed(path))) return fail('not-allowed', NOT_ALLOWED)
+      if (!(await access.isFileAllowed(path))) return fail('not-allowed', t('io.notAllowed'))
       const result = await readTextFile(path)
       if (result.ok) {
         files.noteRead(path, result.value.mtimeMs)
@@ -152,7 +153,7 @@ export function registerIpc(ctx: Context): Ipc {
 
     writeFile: tracked(async (req) => {
       const path = cleanPath(req.path)
-      if (!(await access.isFileAllowed(path))) return fail('not-allowed', NOT_ALLOWED)
+      if (!(await access.isFileAllowed(path))) return fail('not-allowed', t('io.notAllowed'))
       const result = await files.duringWrite(
         path,
         () => writeTextFile({ ...req, path }),
@@ -176,8 +177,8 @@ export function registerIpc(ctx: Context): Ipc {
         return ok<TreeNode>({ name: '', path: '', children: [] })
       }
       const path = cleanPath(rawPath)
-      if (!(await access.isFolderAllowed(path))) return fail('not-allowed', NOT_ALLOWED)
-      if (!isDirectory(path)) return fail('not-found', '文件夹不存在')
+      if (!(await access.isFolderAllowed(path))) return fail('not-allowed', t('io.notAllowed'))
+      if (!isDirectory(path)) return fail('not-found', t('io.ENOENT'))
       const next = new FolderWatcher(path, (tree) => window.send('tree-changed', tree))
       try {
         const tree = await next.start()
@@ -198,13 +199,13 @@ export function registerIpc(ctx: Context): Ipc {
 
     createFile: tracked(async (rawDir, name) => {
       const dir = cleanPath(rawDir)
-      if (!(await access.isDirectoryAllowed(dir))) return fail('not-allowed', NOT_ALLOWED)
+      if (!(await access.isDirectoryAllowed(dir))) return fail('not-allowed', t('io.notAllowed'))
       return createMarkdownFile(dir, String(name))
     }),
 
     rename: tracked(async (rawPath, newName) => {
       const path = cleanPath(rawPath)
-      if (!(await access.isEntryAllowed(path, isDirectory(path)))) return fail('not-allowed', NOT_ALLOWED)
+      if (!(await access.isEntryAllowed(path, isDirectory(path)))) return fail('not-allowed', t('io.notAllowed'))
       if (process.platform === 'win32') files.release()
       const result = await renameEntry(path, String(newName))
       if (result.ok) {
@@ -218,7 +219,7 @@ export function registerIpc(ctx: Context): Ipc {
 
     trash: tracked(async (rawPath) => {
       const path = cleanPath(rawPath)
-      if (!(await access.isEntryAllowed(path, isDirectory(path)))) return fail('not-allowed', NOT_ALLOWED)
+      if (!(await access.isEntryAllowed(path, isDirectory(path)))) return fail('not-allowed', t('io.notAllowed'))
       try {
         if (process.platform === 'win32') files.release()
         await shell.trashItem(path)
@@ -235,7 +236,7 @@ export function registerIpc(ctx: Context): Ipc {
       const docPath = cleanPath(rawDocPath)
       const dir = imageDirectory(docPath, String(imageFolder))
       if (!dir || !(await access.isFileAllowed(docPath)) || !(await access.isImageDirAllowed(docPath, dir))) {
-        return fail('not-allowed', '图片只能保存在文档所在的文件夹或已打开的文件夹中')
+        return fail('not-allowed', t('io.imagePlace'))
       }
       return writeImage(docPath, dir, String(suggestedName), new Uint8Array(data))
     }),
@@ -277,6 +278,10 @@ export function registerIpc(ctx: Context): Ipc {
     setSettings: tracked(async (patch) => {
       settings = validateSettings({ ...settings, ...patch }, settings)
       nativeTheme.themeSource = settings.theme
+      if (settings.language !== language()) {
+        setLanguage(settings.language)
+        ctx.translate()
+      }
       await settingsStore.save(settings)
       return settings
     }),

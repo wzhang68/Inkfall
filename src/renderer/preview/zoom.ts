@@ -1,10 +1,11 @@
+import { t } from '@shared/i18n'
 /** Shows an image over the whole window until Esc or a click. Returns a function that closes it. */
 export function openZoom(source: HTMLImageElement): () => void {
   const overlay = document.createElement('div')
   overlay.className = 'md-zoom'
   overlay.setAttribute('role', 'dialog')
   overlay.setAttribute('aria-modal', 'true')
-  overlay.setAttribute('aria-label', source.alt || '图片')
+  overlay.setAttribute('aria-label', source.alt || t('preview.image'))
   overlay.tabIndex = -1
   const image = document.createElement('img')
   image.src = source.currentSrc || source.src

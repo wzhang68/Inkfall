@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { t } from '@shared/i18n'
 import type { AppCommand } from '@shared/types'
 import { tooltip } from './commands'
 import { Icon } from './icons'
@@ -16,7 +17,7 @@ const GROUPS: [AppCommand, ReactNode][][] = [
 export function Toolbar() {
   const dictating = useApp((s) => s.dictation !== null)
   return (
-    <div className="toolbar" role="toolbar" aria-label="格式">
+    <div className="toolbar" role="toolbar" aria-label={t('group.format')}>
       {GROUPS.map((g, i) => (
         <div className="toolbar-group" key={i}>
           {g.map(([cmd, content]) => (
@@ -28,7 +29,7 @@ export function Toolbar() {
           ))}
         </div>
       ))}
-      {isMac && <button className="toolbar-mic" title={`${tooltip('app.dictate')}，或按住右 ⌥ 说话`} aria-label="语音输入" aria-pressed={dictating} tabIndex={-1}
+      {isMac && <button className="toolbar-mic" title={t('toolbar.holdToTalk', { label: tooltip('app.dictate') })} aria-label={t('cmd.app.dictate')} aria-pressed={dictating} tabIndex={-1}
         onMouseDown={(e) => e.preventDefault()} onClick={() => app.run('app.dictate')}>
         <Icon name="mic" />
       </button>}

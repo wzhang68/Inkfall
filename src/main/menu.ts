@@ -1,6 +1,6 @@
-import { app, Menu, type MenuItemConstructorOptions } from 'electron'
+import { app as electronApp, Menu, type MenuItemConstructorOptions } from 'electron'
 import { basename, dirname } from 'node:path'
-import { APP_NAME } from '@shared/appName'
+import { t } from '@shared/i18n'
 import type { AppCommand } from '@shared/types'
 
 interface MenuActions {
@@ -20,44 +20,45 @@ export function menuTemplate(
   actions: MenuActions,
   mac = process.platform === 'darwin'
 ): MenuItemConstructorOptions[] {
-  const item = (label: string, cmd: AppCommand, accelerator?: string): MenuItemConstructorOptions => ({
+  const item = (cmd: AppCommand, accelerator?: string): MenuItemConstructorOptions => ({
     id: cmd,
-    label,
+    label: cmd === 'file.reveal' ? t(mac ? 'reveal.mac' : 'reveal.windows') : t(`cmd.${cmd}`),
     accelerator: mac ? accelerator : accelerator?.replace('Cmd', 'Ctrl'),
     // Elsewhere the page handles shortcuts, see renderer/app/platform.ts; the menu only shows them.
     ...(!mac && { registerAccelerator: false }),
     click: () => actions.command(cmd)
   })
-  const settings = item('设置…', 'app.settings', 'Cmd+,')
-  const about: MenuItemConstructorOptions = { label: `关于${APP_NAME}`, role: 'about' }
+  const app = t('app.name')
+  const settings = item('app.settings', 'Cmd+,')
+  const about: MenuItemConstructorOptions = { label: t('menu.about', { app }), role: 'about' }
 
   const appMenu: MenuItemConstructorOptions = {
-    label: APP_NAME,
+    label: app,
     submenu: [
       about,
       separator,
       settings,
       separator,
-      { label: '服务', role: 'services' },
+      { label: t('menu.services'), role: 'services' },
       separator,
-      { label: `隐藏${APP_NAME}`, role: 'hide' },
-      { label: '隐藏其他', role: 'hideOthers' },
-      { label: '全部显示', role: 'unhide' },
+      { label: t('menu.hide', { app }), role: 'hide' },
+      { label: t('menu.hideOthers'), role: 'hideOthers' },
+      { label: t('menu.showAll'), role: 'unhide' },
       separator,
-      { label: `退出${APP_NAME}`, role: 'quit' }
+      { label: t('menu.quit', { app }), role: 'quit' }
     ]
   }
 
   return [
     ...(mac ? [appMenu] : []),
     {
-      label: '文件',
+      label: t('group.file'),
       submenu: [
-        item('新建', 'file.new', 'Cmd+N'),
-        item('打开…', 'file.open', 'Cmd+O'),
-        item('打开文件夹…', 'file.openFolder', 'Cmd+Shift+O'),
+        item('file.new', 'Cmd+N'),
+        item('file.open', 'Cmd+O'),
+        item('file.openFolder', 'Cmd+Shift+O'),
         {
-          label: '最近打开',
+          label: t('menu.recent'),
           submenu: [
             ...recent.map((path) => ({
               label: basename(path),
@@ -66,122 +67,122 @@ export function menuTemplate(
               click: () => actions.openRecent(path)
             })),
             separator,
-            { label: '清除菜单', enabled: recent.length > 0, click: () => actions.clearRecent() }
+            { label: t('menu.clearRecent'), enabled: recent.length > 0, click: () => actions.clearRecent() }
           ]
         },
-        item('快速打开…', 'nav.quickOpen', 'Cmd+P'),
+        item('nav.quickOpen', 'Cmd+P'),
         separator,
-        item('存储', 'file.save', 'Cmd+S'),
-        item('另存为…', 'file.saveAs', 'Cmd+Shift+S'),
+        item('file.save', 'Cmd+S'),
+        item('file.saveAs', 'Cmd+Shift+S'),
         {
-          label: '导出',
-          submenu: [item('PDF…', 'file.exportPdf', 'Cmd+Shift+E'), item('HTML…', 'file.exportHtml')]
+          label: t('menu.export'),
+          submenu: [item('file.exportPdf', 'Cmd+Shift+E'), item('file.exportHtml')]
         },
-        item('复制为富文本', 'file.copyRich', 'Cmd+Shift+C'),
-        { ...item('在访达中显示', 'file.reveal', 'Cmd+Alt+R'), ...(!mac && { label: '在资源管理器中显示' }) },
+        item('file.copyRich', 'Cmd+Shift+C'),
+        item('file.reveal', 'Cmd+Alt+R'),
         separator,
-        item('关闭标签页', 'file.closeTab', 'Cmd+W'),
-        { label: '关闭窗口', role: 'close', accelerator: 'CmdOrCtrl+Shift+W' },
-        ...(mac ? [] : [separator, settings, separator, { label: '退出', role: 'quit' } as const])
+        item('file.closeTab', 'Cmd+W'),
+        { label: t('menu.closeWindow'), role: 'close', accelerator: 'CmdOrCtrl+Shift+W' },
+        ...(mac ? [] : [separator, settings, separator, { label: t('menu.exit'), role: 'quit' } as const])
       ]
     },
     {
-      label: '编辑',
+      label: t('group.edit'),
       submenu: [
-        item('撤销', 'edit.undo', 'Cmd+Z'),
-        item('重做', 'edit.redo', 'Cmd+Shift+Z'),
+        item('edit.undo', 'Cmd+Z'),
+        item('edit.redo', 'Cmd+Shift+Z'),
         separator,
-        { label: '剪切', role: 'cut' },
-        { label: '拷贝', role: 'copy' },
-        { label: '粘贴', role: 'paste' },
-        { label: '粘贴为纯文本', role: 'pasteAndMatchStyle' },
-        { label: '全选', role: 'selectAll' },
+        { label: t('menu.cut'), role: 'cut' },
+        { label: t('menu.copy'), role: 'copy' },
+        { label: t('menu.paste'), role: 'paste' },
+        { label: t('menu.pastePlain'), role: 'pasteAndMatchStyle' },
+        { label: t('menu.selectAll'), role: 'selectAll' },
         separator,
-        item('查找…', 'edit.find', 'Cmd+F'),
-        item('查找与替换…', 'edit.replace', 'Cmd+Alt+F'),
-        item('在文件夹中搜索…', 'nav.searchFolder', 'Cmd+Shift+F'),
-        ...(mac ? [separator, item('语音输入', 'app.dictate', 'Cmd+Shift+D')] : [])
+        item('edit.find', 'Cmd+F'),
+        item('edit.replace', 'Cmd+Alt+F'),
+        item('nav.searchFolder', 'Cmd+Shift+F'),
+        ...(mac ? [separator, item('app.dictate', 'Cmd+Shift+D')] : [])
       ]
     },
     {
-      label: '格式',
+      label: t('group.format'),
       submenu: [
-        item('粗体', 'format.bold', 'Cmd+B'),
-        item('斜体', 'format.italic', 'Cmd+I'),
-        item('删除线', 'format.strike', 'Cmd+Shift+X'),
-        item('行内代码', 'format.code', 'Cmd+E'),
-        item('链接', 'format.link', 'Cmd+K'),
+        item('format.bold', 'Cmd+B'),
+        item('format.italic', 'Cmd+I'),
+        item('format.strike', 'Cmd+Shift+X'),
+        item('format.code', 'Cmd+E'),
+        item('format.link', 'Cmd+K'),
         separator,
-        item('正文', 'format.paragraph', 'Cmd+Alt+0'),
-        item('一级标题', 'format.h1', 'Cmd+Alt+1'),
-        item('二级标题', 'format.h2', 'Cmd+Alt+2'),
-        item('三级标题', 'format.h3', 'Cmd+Alt+3'),
-        item('四级标题', 'format.h4', 'Cmd+Alt+4'),
+        item('format.paragraph', 'Cmd+Alt+0'),
+        item('format.h1', 'Cmd+Alt+1'),
+        item('format.h2', 'Cmd+Alt+2'),
+        item('format.h3', 'Cmd+Alt+3'),
+        item('format.h4', 'Cmd+Alt+4'),
         separator,
-        item('有序列表', 'format.orderedList', 'Cmd+Shift+7'),
-        item('无序列表', 'format.bulletList', 'Cmd+Shift+8'),
-        item('任务列表', 'format.taskList', 'Cmd+Shift+9'),
-        item('引用', 'format.quote', 'Cmd+Shift+.'),
+        item('format.orderedList', 'Cmd+Shift+7'),
+        item('format.bulletList', 'Cmd+Shift+8'),
+        item('format.taskList', 'Cmd+Shift+9'),
+        item('format.quote', 'Cmd+Shift+.'),
         separator,
-        item('整理表格', 'table.format', 'Cmd+Alt+L')
+        item('table.format', 'Cmd+Alt+L')
       ]
     },
     {
-      label: '插入',
+      label: t('group.insert'),
       submenu: [
-        item('图片…', 'insert.image', 'Cmd+Shift+I'),
-        item('表格', 'insert.table', 'Cmd+Alt+T'),
-        item('画图…', 'insert.diagram', 'Cmd+Alt+G'),
-        item('代码块', 'insert.codeBlock', 'Cmd+Alt+C'),
-        item('公式', 'insert.math', 'Cmd+Shift+M'),
-        item('分隔线', 'insert.hr', 'Cmd+Alt+-')
+        item('insert.image', 'Cmd+Shift+I'),
+        item('insert.table', 'Cmd+Alt+T'),
+        item('insert.diagram', 'Cmd+Alt+G'),
+        item('insert.codeBlock', 'Cmd+Alt+C'),
+        item('insert.math', 'Cmd+Shift+M'),
+        item('insert.hr', 'Cmd+Alt+-')
       ]
     },
     {
-      label: '显示',
+      label: t('group.view'),
       submenu: [
-        item('编辑', 'view.edit', 'Cmd+1'),
-        item('分栏', 'view.split', 'Cmd+2'),
-        item('阅读', 'view.read', 'Cmd+3'),
+        item('view.edit', 'Cmd+1'),
+        item('view.split', 'Cmd+2'),
+        item('view.read', 'Cmd+3'),
         separator,
-        item('切换侧边栏', 'view.toggleSidebar', 'Cmd+\\'),
-        item('专注模式', 'view.focusMode', 'Cmd+Shift+Enter'),
-        item('打字机模式', 'view.typewriter'),
-        item('字数统计', 'view.wordCount', 'Cmd+Alt+W'),
-        item('命令面板…', 'nav.commandPalette', 'Cmd+Shift+P'),
+        item('view.toggleSidebar', 'Cmd+\\'),
+        item('view.focusMode', 'Cmd+Shift+Enter'),
+        item('view.typewriter'),
+        item('view.wordCount', 'Cmd+Alt+W'),
+        item('nav.commandPalette', 'Cmd+Shift+P'),
         separator,
-        item('放大', 'view.zoomIn', 'Cmd+='),
+        item('view.zoomIn', 'Cmd+='),
         // Cmd+Shift+= is how "+" is typed on most layouts.
-        { ...item('放大', 'view.zoomIn', 'Cmd+Plus'), visible: false, acceleratorWorksWhenHidden: true },
-        item('缩小', 'view.zoomOut', 'Cmd+-'),
-        item('实际大小', 'view.zoomReset', 'Cmd+0'),
+        { ...item('view.zoomIn', 'Cmd+Plus'), visible: false, acceleratorWorksWhenHidden: true },
+        item('view.zoomOut', 'Cmd+-'),
+        item('view.zoomReset', 'Cmd+0'),
         separator,
-        { label: '全屏幕', role: 'togglefullscreen' },
-        ...(app.isPackaged
+        { label: t('menu.fullScreen'), role: 'togglefullscreen' },
+        ...(electronApp.isPackaged
           ? []
           : [
               separator,
-              { label: '重新载入', role: 'reload' } as const,
-              { label: '开发者工具', role: 'toggleDevTools' } as const
+              { label: t('menu.reload'), role: 'reload' } as const,
+              { label: t('menu.devTools'), role: 'toggleDevTools' } as const
             ])
       ]
     },
     {
-      label: '窗口',
+      label: t('menu.window'),
       role: 'window',
       submenu: [
-        { label: '最小化', role: 'minimize' },
-        ...(mac ? [{ label: '缩放', role: 'zoom' } as const] : []),
+        { label: t('menu.minimize'), role: 'minimize' },
+        ...(mac ? [{ label: t('menu.zoom'), role: 'zoom' } as const] : []),
         separator,
-        item('下一个标签页', 'nav.nextTab', 'Ctrl+Tab'),
-        item('上一个标签页', 'nav.prevTab', 'Ctrl+Shift+Tab'),
-        ...(mac ? [separator, { label: '前置全部窗口', role: 'front' } as const] : [])
+        item('nav.nextTab', 'Ctrl+Tab'),
+        item('nav.prevTab', 'Ctrl+Shift+Tab'),
+        ...(mac ? [separator, { label: t('menu.front'), role: 'front' } as const] : [])
       ]
     },
     {
-      label: '帮助',
+      label: t('menu.help'),
       role: 'help',
-      submenu: [item('键盘快捷键', 'app.shortcuts', 'Cmd+/'), ...(mac ? [] : [separator, about])]
+      submenu: [item('app.shortcuts', 'Cmd+/'), ...(mac ? [] : [separator, about])]
     }
   ]
 }

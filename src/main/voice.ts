@@ -1,6 +1,6 @@
 import { join } from 'node:path'
 import { app, shell, systemPreferences } from 'electron'
-import { APP_NAME } from '@shared/appName'
+import { t } from '@shared/i18n'
 import type { DictationEvent } from '@shared/types'
 import { createDictation } from './dictation'
 
@@ -39,7 +39,7 @@ export function createVoice(onEvent: (event: DictationEvent) => void): Voice {
       if (pending !== request) return
       pending = null
       if (granted) dictation.start(language)
-      else onEvent({ type: 'error', error: 'mic-denied', message: `没有麦克风权限，请在系统设置中允许${APP_NAME} 使用麦克风` })
+      else onEvent({ type: 'error', error: 'mic-denied', message: t('speech.micDenied', { app: t('app.name') }) })
     },
     stop() {
       if (pending) {

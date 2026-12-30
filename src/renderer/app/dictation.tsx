@@ -1,4 +1,5 @@
 import { useEffect } from 'react'
+import { t } from '@shared/i18n'
 import { Icon } from './icons'
 import { isMac } from './keyLabel'
 import { app } from './instance'
@@ -55,20 +56,20 @@ export function DictationBar() {
   const d = useApp((s) => s.dictation)
   if (!d) return null
   const hint = {
-    starting: '正在打开麦克风…',
-    listening: `${d.mode === 'hold' ? '松开右 ⌥ 插入' : '正在听'} · ${d.onDevice ? '本机识别' : '由苹果服务器识别'}`,
-    finishing: '正在整理…'
+    starting: t('dictation.starting'),
+    listening: `${t(d.mode === 'hold' ? 'dictation.release' : 'dictation.listening')} · ${t(d.onDevice ? 'dictation.onDevice' : 'dictation.server')}`,
+    finishing: t('dictation.finishing')
   }[d.phase]
   return (
-    <div className="dictation" role="status" aria-label="语音输入" onMouseDown={(e) => e.preventDefault()}>
+    <div className="dictation" role="status" aria-label={t('cmd.app.dictate')} onMouseDown={(e) => e.preventDefault()}>
       {d.text && <p className="dictation-text" ref={(el) => { if (el) el.scrollTop = el.scrollHeight }}>{d.text}</p>}
       <div className="dictation-row">
         <span className="meter" aria-hidden>
           {BARS.map((b, i) => <i key={i} style={{ transform: `scaleY(${0.14 + 0.86 * b * d.level})` }} />)}
         </span>
         <span className="hint">{hint}</span>
-        <button className="icon-btn" title="取消  Esc" onClick={() => app.cancelDictation()}><Icon name="close" size={14} /></button>
-        <button className="icon-btn" title="完成并插入" disabled={d.phase !== 'listening'} onClick={() => app.finishDictation()}><Icon name="check" /></button>
+        <button className="icon-btn" title={`${t('common.cancel')}  Esc`} onClick={() => app.cancelDictation()}><Icon name="close" size={14} /></button>
+        <button className="icon-btn" title={t('dictation.insert')} disabled={d.phase !== 'listening'} onClick={() => app.finishDictation()}><Icon name="check" /></button>
       </div>
     </div>
   )

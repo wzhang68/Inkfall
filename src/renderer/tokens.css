@@ -25,3 +25,21 @@
   --shadow: 0 12px 38px rgba(0, 0, 0, .5), 0 0 0 1px rgba(255, 255, 255, .08);
   --syn-keyword: #d18be0; --syn-string: #8fc98a; --syn-number: #e0a46c; --syn-comment: #7f8893; --syn-func: #79b8f8; --syn-type: #e3c078; --syn-meta: #9aa3ad;
 }
+
+/* Han characters are drawn differently in each language. Applies to the page (language of the
+   interface) and to a rendered document (language of its text). */
+[lang|="zh"] {
+  --font-ui: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Helvetica Neue", "Segoe UI", "Microsoft YaHei UI", "Microsoft YaHei", sans-serif;
+  --font-prose: var(--font-ui);
+  --font-mono: "SF Mono", ui-monospace, Menlo, "Cascadia Mono", Consolas, "PingFang SC", "Microsoft YaHei UI", monospace;
+}
+[lang|="ja"] {
+  --font-ui: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Hiragino Sans", "Helvetica Neue", "Segoe UI", "Yu Gothic UI", "Meiryo", sans-serif;
+  --font-prose: var(--font-ui);
+  --font-mono: "SF Mono", ui-monospace, Menlo, "Cascadia Mono", Consolas, "Hiragino Sans", "Yu Gothic UI", monospace;
+}
+[lang|="ko"] {
+  --font-ui: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Apple SD Gothic Neo", "Helvetica Neue", "Segoe UI", "Malgun Gothic", sans-serif;
+  --font-prose: var(--font-ui);
+  --font-mono: "SF Mono", ui-monospace, Menlo, "Cascadia Mono", Consolas, "Apple SD Gothic Neo", "Malgun Gothic", monospace;
+}

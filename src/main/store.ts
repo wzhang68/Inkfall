@@ -1,5 +1,6 @@
 import { readFile, rename } from 'node:fs/promises'
 import { basename, isAbsolute } from 'node:path'
+import { isLanguage, pickLanguage, speechLanguage, t } from '@shared/i18n'
 import {
   DEFAULT_SETTINGS,
   type Eol,
@@ -85,10 +86,18 @@ export function isLanguageTag(value: unknown): value is string {
   return typeof value === 'string' && /^[a-z]{2,3}(-[a-z0-9]{2,8}){0,4}$/i.test(value)
 }
 
+/** What applies where the settings file has nothing to say. */
+export function initialSettings(stored: unknown, systemLanguages: string[]): Settings {
+  // Up to version 0.5 there was no choice: whoever has settings from then is used to Chinese.
+  const language = stored === undefined ? pickLanguage(systemLanguages) : 'zh'
+  return { ...DEFAULT_SETTINGS, language, dictationLanguage: speechLanguage(language) }
+}
+
 export function validateSettings(raw: unknown, fallback: Settings = DEFAULT_SETTINGS): Settings {
   const r = record(raw)
   const folder = typeof r.imageFolder === 'string' ? r.imageFolder.trim() : null
   return {
+    language: isLanguage(r.language) ? r.language : fallback.language,
     theme: oneOf<ThemeMode>(r.theme, ['system', 'light', 'dark'], fallback.theme),
     editorFontSize: numberIn(r.editorFontSize, 8, 48, fallback.editorFontSize),
     previewFontSize: numberIn(r.previewFontSize, 8, 48, fallback.previewFontSize),
@@ -111,19 +120,19 @@ export function validateSession(raw: unknown): Session | null {
   if (!Array.isArray(r.tabs)) return null
   const tabs = new Map<string, SessionTab>()
   for (const rawTab of r.tabs) {
-    const t = record(rawTab)
-    if (typeof t.id !== 'string' || !t.id || tabs.has(t.id)) continue
-    const path = absolutePath(t.path)
-    const draft = typeof t.draft === 'string' ? t.draft : null
-    tabs.set(t.id, {
-      id: t.id,
+    const tab = record(rawTab)
+    if (typeof tab.id !== 'string' || !tab.id || tabs.has(tab.id)) continue
+    const path = absolutePath(tab.path)
+    const draft = typeof tab.draft === 'string' ? tab.draft : null
+    tabs.set(tab.id, {
+      id: tab.id,
       path,
-      name: typeof t.name === 'string' && t.name ? t.name : (path ? basename(path) : '未命名'),
+      name: typeof tab.name === 'string' && tab.name ? tab.name : (path ? basename(path) : t('file.untitled')),
       draft,
-      eol: oneOf<Eol>(t.eol, ['\n', '\r\n'], '\n'),
-      bom: bool(t.bom, false),
-      mtimeMs: typeof t.mtimeMs === 'number' && Number.isFinite(t.mtimeMs) ? t.mtimeMs : null,
-      cursor: Math.floor(numberIn(t.cursor, 0, Number.MAX_SAFE_INTEGER, 0))
+      eol: oneOf<Eol>(tab.eol, ['\n', '\r\n'], '\n'),
+      bom: bool(tab.bom, false),
+      mtimeMs: typeof tab.mtimeMs === 'number' && Number.isFinite(tab.mtimeMs) ? tab.mtimeMs : null,
+      cursor: Math.floor(numberIn(tab.cursor, 0, Number.MAX_SAFE_INTEGER, 0))
     })
   }
   const ids = [...tabs.keys()]

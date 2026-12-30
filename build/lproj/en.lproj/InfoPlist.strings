@@ -1,0 +1,2 @@
+NSMicrophoneUsageDescription = "Voice input needs the microphone.";
+NSSpeechRecognitionUsageDescription = "Voice input uses Apple’s speech recognition to turn what you say into text.";

@@ -1,3 +1,4 @@
+import { t } from '@shared/i18n'
 import type { Diagram, DiagramEdge, DiagramNode, Direction, EdgeStyle, Shape } from './model'
 import { drawnDirection } from './model'
 import { autoLayout } from './layout'
@@ -99,17 +100,17 @@ export function fromMermaid(source: string): Diagram {
   source.split('\n').forEach((raw, i) => {
     const line = raw.trim()
     const refuse = (what: string): never => {
-      throw new UnsupportedDiagram(`第 ${i + 1} 行：${what}`)
+      throw new UnsupportedDiagram(t('mm.line', { line: String(i + 1), what }))
     }
     if (!line) return
     if (line.startsWith('%%')) {
-      if (line.startsWith('%%{')) refuse('暂不支持配置指令')
+      if (line.startsWith('%%{')) refuse(t('mm.directive'))
       extras.push(line)
       return
     }
     if (!direction) {
       const head = /^(?:flowchart|graph)(?:\s+(TB|TD|BT|LR|RL))?\s*;?$/.exec(line)
-      if (!head) return refuse('目前只能用画图工具编辑流程图（flowchart）')
+      if (!head) return refuse(t('mm.onlyFlowchart'))
       direction = head[1] === 'TB' || !head[1] ? 'TD' : (head[1] as Direction)
       return
     }
@@ -117,10 +118,10 @@ export function fromMermaid(source: string): Diagram {
       extras.push(line)
       return
     }
-    if (/^(?:subgraph\b|end$|direction\s|linkStyle\s)/.test(line)) refuse(`暂不支持 ${line.split(/\s/)[0]}`)
+    if (/^(?:subgraph\b|end$|direction\s|linkStyle\s)/.test(line)) refuse(t('mm.unsupported', { text: line.split(/\s/)[0] }))
     parseStatement(line.replace(/;$/, ''), refuse)
   })
-  if (!direction) throw new UnsupportedDiagram('图表是空的')
+  if (!direction) throw new UnsupportedDiagram(t('mm.empty'))
 
   function parseStatement(line: string, refuse: (what: string) => never): void {
     let rest = line
@@ -129,24 +130,24 @@ export function fromMermaid(source: string): Diagram {
     }
 
     const node = (): string => {
-      const id = /^[\p{L}\p{N}_]+(?:-(?![-.])[\p{L}\p{N}_]+)*/u.exec(rest)?.[0] ?? refuse(`看不懂“${rest.slice(0, 20)}”`)
+      const id = /^[\p{L}\p{N}_]+(?:-(?![-.])[\p{L}\p{N}_]+)*/u.exec(rest)?.[0] ?? refuse(t('mm.unclear', { text: rest.slice(0, 20) }))
       rest = rest.slice(id.length)
       const opening = OPENINGS.find(([open]) => rest.startsWith(open))
       if (!opening) {
         if (!nodes.has(id)) nodes.set(id, { id, shape: 'rect', text: id, x: 0, y: 0 })
       } else {
         const [open, close, shape] = opening
-        if (!shape) return refuse('暂不支持这种图形')
+        if (!shape) return refuse(t('mm.shape'))
         const quoted = /^\s*"[^"]*"\s*/.exec(rest.slice(open.length))?.[0]
         const end = quoted ? open.length + quoted.length : rest.indexOf(close, open.length)
-        if (end < 0 || !rest.startsWith(close, end)) return refuse('括号没有配对')
+        if (end < 0 || !rest.startsWith(close, end)) return refuse(t('mm.brackets'))
         const text = unlabel(rest.slice(open.length, end))
         const known = nodes.get(id)
         if (known) Object.assign(known, { shape, text })
         else nodes.set(id, { id, shape, text, x: 0, y: 0 })
         rest = rest.slice(end + close.length)
       }
-      if (/^(?::::|@\{)/.test(rest)) refuse('暂不支持这种写法')
+      if (/^(?::::|@\{)/.test(rest)) refuse(t('mm.syntax'))
       rest = rest.trimStart()
       return id
     }
@@ -175,7 +176,7 @@ export function fromMermaid(source: string): Diagram {
         if (text) eat(text[0].length)
         return { style, text: text ? unlabel(text[1]) : '' }
       }
-      return refuse(`暂不支持这种连线“${rest.slice(0, 12)}”`)
+      return refuse(t('mm.unsupported', { text: rest.slice(0, 12) }))
     }
 
     let from = group()

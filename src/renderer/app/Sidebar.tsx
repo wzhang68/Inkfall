@@ -1,17 +1,18 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
+import { t } from '@shared/i18n'
 import type { SearchHit, TreeNode } from '@shared/types'
 import { ContextMenu, type MenuState } from './ContextMenu'
 import { baseName, dirName, isInside } from '@shared/paths'
-import { REVEAL } from './keyLabel'
+import { revealLabel, trashLabel } from './keyLabel'
 import { tooltip } from './commands'
 import { Icon, type IconName } from './icons'
 import { app } from './instance'
 import { useApp, type SidebarTab } from './store'
 
-const TABS: { id: SidebarTab; label: string; icon: IconName }[] = [
-  { id: 'files', label: '文件', icon: 'folder' },
-  { id: 'outline', label: '大纲', icon: 'outline' },
-  { id: 'search', label: '搜索', icon: 'search' }
+const TABS: { id: SidebarTab; icon: IconName }[] = [
+  { id: 'files', icon: 'folder' },
+  { id: 'outline', icon: 'outline' },
+  { id: 'search', icon: 'search' }
 ]
 
 export function Sidebar() {
@@ -19,9 +20,9 @@ export function Sidebar() {
   return (
     <aside className="sidebar">
       <div className="side-tabs" role="tablist">
-        {TABS.map((t) => (
-          <button key={t.id} role="tab" aria-selected={tab === t.id} onClick={() => app.showSidebar(t.id)}>
-            <Icon name={t.icon} size={14} />{t.label}
+        {TABS.map(({ id, icon }) => (
+          <button key={id} role="tab" aria-selected={tab === id} onClick={() => app.showSidebar(id)}>
+            <Icon name={icon} size={14} />{t(`side.${id}`)}
           </button>
         ))}
       </div>
@@ -31,7 +32,7 @@ export function Sidebar() {
         {tab === 'search' && <FolderSearch />}
       </div>
       <button className="side-footer" title={tooltip('app.settings')} onClick={() => app.run('app.settings')}>
-        <Icon name="settings" size={14} />设置
+        <Icon name="settings" size={14} />{t('settings.title')}
       </button>
     </aside>
   )
@@ -40,8 +41,8 @@ export function Sidebar() {
 function NoFolder() {
   return (
     <div className="side-empty">
-      <p>打开文件夹后，这里会列出其中的 Markdown 文件。</p>
-      <button className="btn" onClick={() => app.run('file.openFolder')}>打开文件夹…</button>
+      <p>{t('side.openFolderHint')}</p>
+      <button className="btn" onClick={() => app.run('file.openFolder')}>{t('cmd.file.openFolder')}</button>
     </div>
   )
 }
@@ -84,12 +85,12 @@ function Files() {
     setMenu({
       x: e.clientX, y: e.clientY,
       items: [
-        { label: '新建文件', run: () => create(dir) },
-        { label: REVEAL, run: () => void window.api.revealInFinder(node.path) },
-        { label: '复制路径', run: () => void navigator.clipboard.writeText(node.path) },
+        { label: t('side.newFile'), run: () => create(dir) },
+        { label: revealLabel(), run: () => void window.api.revealInFinder(node.path) },
+        { label: t('side.copyPath'), run: () => void navigator.clipboard.writeText(node.path) },
         ...(node === tree ? [] : [
-          { label: '重命名', run: () => setEditing({ kind: 'rename', path: node.path }) },
-          { label: '移到废纸篓', danger: true, run: () => void app.trash(node) }
+          { label: t('side.rename'), run: () => setEditing({ kind: 'rename', path: node.path }) },
+          { label: trashLabel(), danger: true, run: () => void app.trash(node) }
         ])
       ]
     })
@@ -130,13 +131,13 @@ function Files() {
     <>
       <div className="side-head" onContextMenu={(e) => openMenu(e, tree)}>
         <span className="ellipsis" title={folder}>{baseName(folder)}</span>
-        <button className="icon-btn small" title="新建文件" onClick={() => create(folder)}><Icon name="plus" size={14} /></button>
-        <button className="icon-btn small" title="关闭文件夹" onClick={() => void app.openFolder(null)}><Icon name="close" size={12} /></button>
+        <button className="icon-btn small" title={t('side.newFile')} onClick={() => create(folder)}><Icon name="plus" size={14} /></button>
+        <button className="icon-btn small" title={t('side.closeFolder')} onClick={() => void app.openFolder(null)}><Icon name="close" size={12} /></button>
       </div>
       <div className="tree" onKeyDown={moveFocus} onContextMenu={(e) => openMenu(e, tree)}>
         {editing?.kind === 'create' && editing.dir === folder && newRow(0)}
         {rows(tree.children ?? [], 0)}
-        {!tree.children?.length && !editing && <p className="side-empty">这个文件夹里还没有 Markdown 文件。</p>}
+        {!tree.children?.length && !editing && <p className="side-empty">{t('side.noMarkdown')}</p>}
       </div>
       {menu && <ContextMenu {...menu} onClose={() => setMenu(null)} />}
     </>
@@ -157,7 +158,7 @@ function NameInput({ initial, onDone }: { initial: string; onDone: (name: string
     ref.current!.setSelectionRange(0, dot > 0 ? dot : initial.length)
   }, [initial])
   return (
-    <input ref={ref} className="input name-input" defaultValue={initial} placeholder="文件名" spellCheck={false}
+    <input ref={ref} className="input name-input" defaultValue={initial} placeholder={t('side.fileName')} spellCheck={false}
       onBlur={(e) => finish(e.target.value)}
       onKeyDown={(e) => {
         e.stopPropagation()
@@ -176,14 +177,14 @@ function Outline() {
     for (let i = 0; i < s.outline.length && s.outline[i].line <= s.topLine + 1.5; i++) hit = i
     return hit
   })
-  if (!outline.length) return <p className="side-empty">当前文档没有标题。</p>
+  if (!outline.length) return <p className="side-empty">{t('side.noHeadings')}</p>
   const min = Math.min(...outline.map((o) => o.level))
   return (
-    <nav className="tree" onKeyDown={moveFocus} aria-label="大纲">
+    <nav className="tree" onKeyDown={moveFocus} aria-label={t('side.outline')}>
       {outline.map((o, i) => (
         <button key={o.slug + i} className={`tree-row outline-${o.level - min}`} style={{ paddingLeft: 14 + (o.level - min) * 14 }}
           aria-current={i === current || undefined} title={o.text} onClick={() => app.goToLine(o.line)}>
-          <span className="ellipsis">{o.text || '（空标题）'}</span>
+          <span className="ellipsis">{o.text || t('side.emptyHeading')}</span>
         </button>
       ))}
     </nav>
@@ -208,11 +209,13 @@ function FolderSearch() {
   return (
     <>
       <div className="side-search">
-        <input ref={input} className="input" value={text} onChange={(e) => setText(e.target.value)} placeholder={`搜索“${baseName(folder)}”`} spellCheck={false} />
+        <input ref={input} className="input" value={text} onChange={(e) => setText(e.target.value)} placeholder={t('side.searchIn', { name: baseName(folder) })} spellCheck={false} />
       </div>
       <div className="tree" onKeyDown={moveFocus}>
         {query && text === query && !busy && (
-          <p className="side-note">{hits.length ? `${byFile.size} 个文件，${hits.length}${hits.length >= 500 ? '+' : ''} 处匹配` : '没有找到匹配内容'}</p>
+          <p className="side-note">{hits.length
+            ? t('side.inFiles', { n: byFile.size, matches: t('side.matches', { n: hits.length, more: hits.length >= 500 ? '+' : '' }) })
+            : t('side.noHits')}</p>
         )}
         {[...byFile].map(([path, list]) => (
           <div key={path}>

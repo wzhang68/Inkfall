@@ -1,3 +1,4 @@
+import { t } from '@shared/i18n'
 import { keyLabel } from './keyLabel'
 import { useEffect, useRef, useState, type RefObject } from 'react'
 import { Icon } from './icons'
@@ -43,17 +44,17 @@ export function PreviewFind({ host }: { host: RefObject<HTMLDivElement | null> }
   }
   return (
     <div className="find-bar" role="search">
-      <input ref={input} className="input" value={query} placeholder="在文档中查找" spellCheck={false}
+      <input ref={input} className="input" value={query} placeholder={t('find.inDocument')} spellCheck={false}
         onChange={(e) => { setQuery(e.target.value); setIndex(0) }}
         onKeyDown={(e) => {
           if (e.nativeEvent.isComposing) return
           if (e.key === 'Enter') step(e.shiftKey ? -1 : 1)
           if (e.key === 'Escape') { e.preventDefault(); app.setPreviewFind(false) }
         }} />
-      <span className="find-count">{query ? (ranges.length ? `${index + 1}/${ranges.length}` : '无结果') : ''}</span>
-      <button className="icon-btn small" title={`上一个  ${keyLabel('⇧↩')}`} onClick={() => step(-1)}><Icon name="up" size={14} /></button>
-      <button className="icon-btn small" title="下一个  ↩" onClick={() => step(1)}><Icon name="down" size={14} /></button>
-      <button className="icon-btn small" title="关闭  Esc" onClick={() => app.setPreviewFind(false)}><Icon name="close" size={12} /></button>
+      <span className="find-count">{query ? (ranges.length ? `${index + 1}/${ranges.length}` : t('find.none')) : ''}</span>
+      <button className="icon-btn small" title={`${t('find.previous')}  ${keyLabel('⇧↩')}`} onClick={() => step(-1)}><Icon name="up" size={14} /></button>
+      <button className="icon-btn small" title={`${t('find.next')}  ${keyLabel('↩')}`} onClick={() => step(1)}><Icon name="down" size={14} /></button>
+      <button className="icon-btn small" title={`${t('common.close')}  Esc`} onClick={() => app.setPreviewFind(false)}><Icon name="close" size={12} /></button>
     </div>
   )
 }

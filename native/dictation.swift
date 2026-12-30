@@ -10,7 +10,13 @@ func emit(_ object: [String: Any]) {
     FileHandle.standardOutput.write(data + Data([0x0A]))
 }
 
-func fail(_ error: String, _ message: String) -> Never {
+/// `code` names a text of the app, see HelperError in src/main/dictation.ts.
+func fail(_ error: String, code: String, detail: String = "") -> Never {
+    emit(["type": "error", "error": error, "code": code, "detail": detail])
+    exit(1)
+}
+
+func fail(_ error: String, message: String) -> Never {
     emit(["type": "error", "error": error, "message": message])
     exit(1)
 }
@@ -68,7 +74,7 @@ final class Session {
     func start() {
         let input = engine.inputNode
         let format = input.outputFormat(forBus: 0)
-        guard format.sampleRate > 0, format.channelCount > 0 else { fail("failed", "没有找到可用的麦克风") }
+        guard format.sampleRate > 0, format.channelCount > 0 else { fail("failed", code: "noMicrophone") }
 
         beginPart()
         var lastLevel = Date.distantPast
@@ -91,7 +97,7 @@ final class Session {
         do {
             try engine.start()
         } catch {
-            fail("failed", "无法启动麦克风：\(error.localizedDescription)")
+            fail("failed", code: "microphone", detail: error.localizedDescription)
         }
         emit(["type": "listening", "onDevice": onDevice])
     }
@@ -155,7 +161,7 @@ final class Session {
             failures += 1
             let noSpeech = error.domain == "kAFAssistantErrorDomain" && (error.code == 1110 || error.code == 203)
             if !noSpeech, failures >= 3 {
-                if fullText.isEmpty { fail("failed", error.localizedDescription) }
+                if fullText.isEmpty { fail("failed", message: error.localizedDescription) }
                 stop()
                 return
             }
@@ -232,11 +238,11 @@ Thread.detachNewThread {
 
 SFSpeechRecognizer.requestAuthorization { status in
     DispatchQueue.main.async {
-        guard status == .authorized else { fail("speech-denied", "没有语音识别权限") }
+        guard status == .authorized else { fail("speech-denied", code: "denied") }
         guard let recognizer = SFSpeechRecognizer(locale: Locale(identifier: language)) else {
-            fail("unavailable", "系统不支持这种语言的语音识别")
+            fail("unavailable", code: "language")
         }
-        guard recognizer.isAvailable else { fail("unavailable", "语音识别暂时不可用，请检查网络") }
+        guard recognizer.isAvailable else { fail("unavailable", code: "offline") }
         let s = Session(recognizer)
         session = s
         s.start()

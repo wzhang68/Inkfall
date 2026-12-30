@@ -4,7 +4,7 @@
 
 A Markdown viewer and editor for macOS and Windows. Write it, draw it or, on macOS, say it.
 
-The app's interface is currently in Simplified Chinese only.
+The interface is available in English, 中文, 日本語, 한국어 and Español. Choose one under Settings → Language; it applies at once.
 
 ## Features
 
@@ -66,7 +66,7 @@ The interface cannot touch files directly. Every read and write goes through pre
 
 | Folder | Contents |
 | --- | --- |
-| `src/shared` | The contract between the main process and the interface |
+| `src/shared` | The contract between the main process and the interface; `i18n` holds the texts, one file per language |
 | `src/main` | Files, access control, watching, menus, export, speech process |
 | `src/preload` | The API exposed to the interface |
 | `src/renderer/app` | The interface; `controller.ts` handles tabs, saving, conflicts and session restore |

@@ -1,10 +1,23 @@
 import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process'
-import type { DictationEvent } from '@shared/types'
+import { t } from '@shared/i18n'
+import type { DictationError, DictationEvent } from '@shared/types'
 
 export interface Dictation {
   start(language: string): void
   stop(): void
   cancel(): void
+}
+
+/** Failures the helper knows come as a code, others with the system's own message. */
+interface HelperError {
+  type: 'error'
+  error: DictationError
+  code: 'noMicrophone' | 'microphone' | 'denied' | 'language' | 'offline'
+  detail: string
+}
+
+function translate(e: DictationEvent | HelperError): DictationEvent {
+  return 'code' in e ? { type: 'error', error: e.error, message: t(`speech.${e.code}`, { detail: e.detail }) } : e
 }
 
 /** Runs one helper process (native/dictation.swift) per session and turns its output into events. */
@@ -38,7 +51,7 @@ export function createDictation(opts: { helperPath: string; onEvent: (e: Dictati
       buffer = lines.pop()!
       for (const line of lines) {
         try {
-          send(JSON.parse(line) as DictationEvent)
+          send(translate(JSON.parse(line) as DictationEvent | HelperError))
         } catch {
           // Not ours: system frameworks occasionally print to stdout.
         }
@@ -46,8 +59,8 @@ export function createDictation(opts: { helperPath: string; onEvent: (e: Dictati
     })
     child.stderr.resume()
     child.stdin.on('error', () => {})
-    child.on('error', (e) => send({ type: 'error', error: 'failed', message: `无法启动语音识别：${e.message}` }))
-    child.on('close', () => send({ type: 'error', error: 'failed', message: '语音识别意外退出' }))
+    child.on('error', (e) => send({ type: 'error', error: 'failed', message: t('speech.launch', { error: e.message }) }))
+    child.on('close', () => send({ type: 'error', error: 'failed', message: t('speech.quit') }))
   }
 
   return { start, cancel, stop: () => void current?.stdin.write('stop\n') }

@@ -1,3 +1,4 @@
+import { t } from '@shared/i18n'
 import { keyLabel } from '../app/keyLabel'
 import {
   SearchQuery,
@@ -63,8 +64,8 @@ type Toggle = 'caseSensitive' | 'wholeWord' | 'regexp'
 class SearchPanel implements Panel {
   readonly top = true
   readonly dom: HTMLElement
-  private readonly searchField = field('查找')
-  private readonly replaceField = field('替换为')
+  private readonly searchField = field(t('find.find'))
+  private readonly replaceField = field(t('find.replaceWith'))
   private readonly count = document.createElement('span')
   private readonly expand: HTMLButtonElement
   private readonly toggles: Record<Toggle, HTMLButtonElement>
@@ -84,11 +85,11 @@ class SearchPanel implements Panel {
     this.count.className = 'md-find-count'
     this.count.setAttribute('aria-live', 'polite')
     this.toggles = {
-      caseSensitive: this.toggle('caseSensitive', '区分大小写', 'Aa'),
-      wholeWord: this.toggle('wholeWord', '全字匹配', '<u>ab</u>'),
-      regexp: this.toggle('regexp', '正则表达式', '.*')
+      caseSensitive: this.toggle('caseSensitive', t('find.case'), 'Aa'),
+      wholeWord: this.toggle('wholeWord', t('find.word'), '<u>ab</u>'),
+      regexp: this.toggle('regexp', t('find.regexp'), '.*')
     }
-    this.expand = button('md-find-icon md-find-expand', '显示替换', ICONS.chevron, () => this.setReplaceVisible(!this.replaceVisible))
+    this.expand = button('md-find-icon md-find-expand', t('find.showReplace'), ICONS.chevron, () => this.setReplaceVisible(!this.replaceVisible))
 
     this.dom = row(
       'md-find',
@@ -98,15 +99,15 @@ class SearchPanel implements Panel {
         row(
           'md-find-row',
           row('md-find-field', this.searchField, this.count, this.toggles.caseSensitive, this.toggles.wholeWord, this.toggles.regexp),
-          button('md-find-icon', `上一个 (${keyLabel('⇧↩')})`, ICONS.up, () => findPrevious(view)),
-          button('md-find-icon', `下一个 (${keyLabel('↩')})`, ICONS.down, () => findNext(view)),
-          button('md-find-icon', '关闭 (Esc)', ICONS.close, () => closeSearchPanel(view))
+          button('md-find-icon', `${t('find.previous')} (${keyLabel('⇧↩')})`, ICONS.up, () => findPrevious(view)),
+          button('md-find-icon', `${t('find.next')} (${keyLabel('↩')})`, ICONS.down, () => findNext(view)),
+          button('md-find-icon', `${t('common.close')} (Esc)`, ICONS.close, () => closeSearchPanel(view))
         ),
         row(
           'md-find-row md-find-replace',
           row('md-find-field', this.replaceField),
-          button('md-find-button', `替换当前匹配 (${keyLabel('↩')})`, '替换', () => replaceNext(view)),
-          button('md-find-button', '替换全部匹配', '全部替换', () => replaceAll(view))
+          button('md-find-button', `${t('find.replaceOne')} (${keyLabel('↩')})`, t('find.replace'), () => replaceNext(view)),
+          button('md-find-button', t('find.replaceAll'), t('find.replaceAll'), () => replaceAll(view))
         )
       )
     )
@@ -217,7 +218,7 @@ class SearchPanel implements Panel {
     this.replaceVisible = visible
     this.dom.classList.toggle('md-find-open', visible)
     this.expand.setAttribute('aria-expanded', String(visible))
-    this.expand.title = visible ? '隐藏替换' : '显示替换'
+    this.expand.title = t(visible ? 'find.hideReplace' : 'find.showReplace')
   }
 
   private scheduleRecount(): void {
@@ -243,14 +244,14 @@ class SearchPanel implements Panel {
     const total = this.matches.length
     let text = ''
     if (search && !valid) {
-      text = '正则有误'
+      text = t('find.badRegexp')
     } else if (search && !total) {
-      text = '无结果'
+      text = t('find.none')
     } else if (search && this.countedDoc === this.view.state.doc) {
       const { main } = this.view.state.selection
       const index = main.empty ? -1 : this.matches.indexOf(main.from)
-      const all = `${total}${total === MAX_MATCHES ? '+' : ''}`
-      text = index < 0 ? `${all} 项` : `${index + 1}/${all}`
+      const more = total === MAX_MATCHES ? '+' : ''
+      text = index < 0 ? t('find.count', { n: total, more }) : `${index + 1}/${total}${more}`
     }
     this.count.textContent = text
     this.dom.classList.toggle('md-find-none', search !== '' && !total)
@@ -263,14 +264,16 @@ export const searchSupport: Extension = [
     literal: true,
     createPanel: (view) => new SearchPanel(view),
     scrollToMatch: (range) => EditorView.scrollIntoView(range, { y: 'center' })
-  }),
-  EditorState.phrases.of({
-    'current match': '当前匹配',
-    'replaced $ matches': '已替换 $ 处',
-    'replaced match on line $': '已替换第 $ 行的匹配',
-    'on line': '位于行'
   })
 ]
+
+/** What CodeMirror tells screen readers. */
+export const searchPhrases = (): Extension => EditorState.phrases.of({
+  'current match': t('find.currentMatch'),
+  'replaced $ matches': t('find.replacedMany'),
+  'replaced match on line $': t('find.replacedOne'),
+  'on line': t('find.onLine')
+})
 
 /** `previous` carries the query over from another document. */
 export function openSearch(view: EditorView, replace: boolean, previous: SearchQuery | null): void {
