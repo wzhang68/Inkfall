@@ -1,0 +1,137 @@
+{
+  "name": "md-viewer",
+  "productName": "MD Viewer",
+  "version": "0.5.0",
+  "description": "A fast, friendly Markdown viewer and editor",
+  "private": true,
+  "type": "module",
+  "main": "out/main/index.js",
+  "scripts": {
+    "dev": "electron-vite dev",
+    "build": "electron-vite build",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:e2e": "npm run build && node e2e/run.mjs",
+    "dist": "npm run build:native && npm run build && electron-builder --mac",
+    "build:native": "native/build.sh",
+    "check": "npm run typecheck && npm test && npm run test:e2e",
+    "dist:win": "npm run build && electron-builder --win"
+  },
+  "devDependencies": {
+    "@codemirror/autocomplete": "^6.20.4",
+    "@codemirror/commands": "^6.11.2",
+    "@codemirror/lang-markdown": "^6.5.3",
+    "@codemirror/language": "^6.13.1",
+    "@codemirror/language-data": "^6.5.2",
+    "@codemirror/search": "^6.7.3",
+    "@codemirror/state": "^6.7.6",
+    "@codemirror/view": "^6.44.5",
+    "@lezer/highlight": "^1.2.5",
+    "@lezer/markdown": "^1.8.3",
+    "@types/markdown-it": "^14.2.0",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.4.0",
+    "@vscode/markdown-it-katex": "^1.1.2",
+    "codemirror": "^6.0.2",
+    "dompurify": "^3.5.2",
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0",
+    "electron-vite": "^6.0.0",
+    "highlight.js": "^11.13.0",
+    "jsdom": "^31.3.0",
+    "katex": "^0.19.1",
+    "markdown-it": "^15.2.1",
+    "markdown-it-emoji": "^3.1.0",
+    "markdown-it-footnote": "^4.1.0",
+    "mermaid": "^13.0.0",
+    "playwright-core": "^1.66.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2"
+  },
+  "overrides": {
+    "@vscode/markdown-it-katex": {
+      "katex": "$katex"
+    }
+  },
+  "build": {
+    "appId": "com.mdviewer.app",
+    "productName": "MD Viewer",
+    "files": [
+      "out/**"
+    ],
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "mac": {
+      "category": "public.app-category.productivity",
+      "target": [
+        "dmg"
+      ],
+      "identity": "-",
+      "hardenedRuntime": false,
+      "minimumSystemVersion": "13.0",
+      "extendInfo": {
+        "NSMicrophoneUsageDescription": "语音输入需要使用麦克风。",
+        "NSSpeechRecognitionUsageDescription": "语音输入使用苹果的语音识别把说的话转成文字。"
+      },
+      "binaries": [
+        "Contents/Resources/mdv-dictation"
+      ],
+      "extraResources": [
+        {
+          "from": "native/build/mdv-dictation",
+          "to": "mdv-dictation"
+        }
+      ],
+      "electronLanguages": [
+        "zh_CN",
+        "en"
+      ]
+    },
+    "fileAssociations": [
+      {
+        "ext": [
+          "md",
+          "markdown",
+          "mdown",
+          "mkd"
+        ],
+        "name": "Markdown Document",
+        "role": "Editor",
+        "rank": "Alternate"
+      }
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "electronLanguages": [
+        "zh-CN",
+        "en-US"
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "installerLanguages": [
+        "zh_CN",
+        "en_US"
+      ],
+      "shortcutName": "MD Viewer",
+      "artifactName": "MD Viewer Setup ${version}.${ext}"
+    }
+  },
+  "author": "wzhang68"
+}

@@ -1,0 +1,578 @@
+/* .md-body is the document itself, also used by exports. .md-preview is the scrolling pane in the app. */
+
+.md-preview {
+  position: relative;
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  overflow: auto;
+  /* Nothing in a document can be drawn outside the pane. */
+  contain: layout paint;
+  container-type: inline-size;
+  background: var(--bg);
+  outline: none;
+}
+.md-preview,
+.md-preview :is(pre, .md-table, .md-diagram, .md-math) {
+  scrollbar-color: color-mix(in srgb, var(--text) 26%, transparent) transparent;
+}
+.md-preview:focus-visible {
+  box-shadow: inset 0 0 0 2px var(--accent-soft);
+}
+.md-preview > .md-body {
+  padding: 36px clamp(18px, 6cqi, 56px) 96px;
+}
+
+.md-body {
+  box-sizing: content-box;
+  max-width: var(--md-width, 820px);
+  margin: 0 auto;
+  color: var(--text);
+  font: 400 var(--md-font-size, 16px) / 1.75 var(--font-prose);
+  overflow-wrap: anywhere;
+  text-autospace: normal;
+  text-spacing-trim: trim-start;
+  -webkit-font-smoothing: antialiased;
+  user-select: text;
+  cursor: auto;
+}
+.md-body::selection {
+  background: var(--selection);
+}
+
+/* ---- Text ---- */
+
+.md-body :is(p, ul, ol, dl, blockquote, table, pre, figure, details) {
+  margin: 0 0 1em;
+}
+.md-body > :first-child {
+  margin-top: 0;
+}
+.md-body :is(li, blockquote, details, dd, td, .md-alert) > :last-child {
+  margin-bottom: 0;
+}
+
+.md-body :is(h1, h2, h3, h4, h5, h6) {
+  margin: 1.7em 0 0.6em;
+  font-weight: 650;
+  line-height: 1.35;
+}
+.md-body h1 {
+  margin-top: 1.4em;
+  font-size: 1.95em;
+  letter-spacing: -0.01em;
+}
+.md-body h2 {
+  font-size: 1.48em;
+}
+.md-body h3 {
+  font-size: 1.22em;
+}
+.md-body h4 {
+  font-size: 1.06em;
+}
+.md-body h5 {
+  font-size: 0.95em;
+}
+.md-body h6 {
+  color: var(--text-2);
+  font-size: 0.95em;
+}
+.md-body :is(h1, h2, h3, h4, h5, h6) + :is(h1, h2, h3, h4, h5, h6) {
+  margin-top: 0.8em;
+}
+
+.md-body a {
+  color: var(--accent);
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, currentColor 35%, transparent);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.22em;
+}
+.md-body a:hover {
+  text-decoration-color: currentColor;
+}
+.md-body :is(a, summary, input, button):focus-visible {
+  border-radius: 3px;
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.md-body :is(strong, b) {
+  font-weight: 650;
+}
+.md-body :is(del, s) {
+  color: var(--text-2);
+}
+.md-body mark {
+  padding: 0.08em 0.2em;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--warn) 28%, transparent);
+  color: inherit;
+}
+.md-body small {
+  font-size: 0.85em;
+}
+.md-body :is(sub, sup) {
+  font-size: 0.75em;
+  line-height: 0;
+}
+.md-body hr {
+  height: 0;
+  margin: 2.2em 0;
+  border: 0;
+  border-top: 1px solid var(--border);
+}
+
+@container (max-width: 480px) {
+  .md-body h1 {
+    font-size: 1.65em;
+  }
+  .md-body h2 {
+    font-size: 1.35em;
+  }
+}
+
+/* ---- Lists ---- */
+
+.md-body :is(ul, ol) {
+  padding-left: 1.7em;
+}
+.md-body li {
+  margin: 0.15em 0;
+}
+.md-body li::marker {
+  color: var(--text-3);
+  font-variant-numeric: tabular-nums;
+}
+.md-body li > :is(ul, ol) {
+  margin: 0.15em 0;
+}
+.md-body li > :is(.md-code, .md-table, blockquote) {
+  margin: 0.5em 0 0.7em;
+}
+.md-body li > p {
+  margin-bottom: 0.6em;
+}
+.md-body .md-task-item {
+  list-style: none;
+}
+.md-body .md-task {
+  width: 1em;
+  height: 1em;
+  margin: 0 0.5em 0 -1.5em;
+  vertical-align: -0.12em;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+.md-body .md-task:disabled {
+  cursor: default;
+}
+
+/* ---- Quotes and alerts ---- */
+
+.md-body blockquote {
+  padding: 0.1em 0 0.1em 1.1em;
+  border-left: 3px solid var(--border);
+  color: var(--text-2);
+}
+.md-body .md-alert {
+  --alert: var(--accent);
+  margin: 0 0 1em;
+  padding: 0.7em 1.1em;
+  border-left: 3px solid var(--alert);
+  border-radius: 0 var(--radius) var(--radius) 0;
+  background: color-mix(in srgb, var(--alert) 7%, transparent);
+}
+.md-body .md-alert-title {
+  margin-bottom: 0.25em;
+  color: var(--alert);
+  font-size: 0.92em;
+  font-weight: 650;
+}
+.md-body .md-alert-tip {
+  --alert: var(--ok);
+}
+.md-body .md-alert-important {
+  --alert: var(--purple);
+}
+.md-body .md-alert-warning {
+  --alert: var(--warn);
+}
+.md-body .md-alert-caution {
+  --alert: var(--danger);
+}
+
+/* ---- Code ---- */
+
+.md-body :is(code, kbd, samp, pre) {
+  font-family: var(--font-mono);
+  text-autospace: no-autospace;
+  text-spacing-trim: space-all;
+}
+.md-body :is(code, samp) {
+  padding: 0.15em 0.38em;
+  border-radius: 4px;
+  background: var(--bg-code);
+  font-size: 0.875em;
+}
+.md-body kbd {
+  display: inline-block;
+  min-width: 1em;
+  padding: 0 0.45em;
+  border: 1px solid var(--border);
+  border-bottom-width: 2px;
+  border-radius: 4px;
+  background: var(--bg-side);
+  font-size: 0.8em;
+  line-height: 1.6;
+  text-align: center;
+  vertical-align: 0.08em;
+}
+.md-body pre {
+  overflow-x: auto;
+  padding: 0.95em 1.15em;
+  border-radius: var(--radius);
+  background: var(--bg-code);
+  font-size: 0.875em;
+  line-height: 1.65;
+  overflow-wrap: normal;
+  tab-size: 4;
+}
+.md-body pre code {
+  display: block;
+  width: max-content;
+  min-width: 100%;
+  padding: 0;
+  background: none;
+  font-size: inherit;
+}
+
+.md-body .md-code {
+  position: relative;
+  overflow: hidden;
+  margin: 0 0 1em;
+  border-radius: var(--radius);
+  background: var(--bg-code);
+}
+.md-body .md-code pre {
+  margin: 0;
+}
+.md-body .md-code-lang {
+  display: block;
+  padding: 0.75em 1.35em 0;
+  color: var(--text-3);
+  font: 500 0.75em / 1.5 var(--font-ui);
+  user-select: none;
+}
+.md-body .md-code-lang + pre,
+.md-body .md-code-lang + .md-copy + pre {
+  padding-top: 0.45em;
+}
+.md-body .md-copy {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  padding: 3px 9px;
+  border: 0;
+  border-radius: 4px;
+  background: var(--bg-code);
+  color: var(--text-2);
+  font: 500 12px / 1.5 var(--font-ui);
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.12s;
+}
+.md-body .md-code:hover .md-copy,
+.md-body .md-copy:is(:focus-visible, .is-active) {
+  opacity: 1;
+}
+.md-body .md-copy:hover {
+  color: var(--text);
+}
+.md-body .md-copy.is-active {
+  color: var(--ok);
+}
+
+.md-body :is(.hljs-keyword, .hljs-literal, .hljs-selector-tag, .hljs-section, .hljs-doctag, .hljs-name) {
+  color: var(--syn-keyword);
+}
+.md-body :is(.hljs-string, .hljs-regexp, .hljs-addition, .hljs-link, .hljs-quote) {
+  color: var(--syn-string);
+}
+.md-body :is(.hljs-number, .hljs-symbol, .hljs-bullet, .hljs-variable.constant_) {
+  color: var(--syn-number);
+}
+.md-body .hljs-comment {
+  color: var(--syn-comment);
+}
+.md-body :is(.hljs-title, .hljs-title.function_, .hljs-selector-id, .hljs-selector-class) {
+  color: var(--syn-func);
+}
+.md-body :is(.hljs-type, .hljs-built_in, .hljs-title.class_, .hljs-attr, .hljs-attribute, .hljs-template-variable) {
+  color: var(--syn-type);
+}
+.md-body :is(.hljs-meta, .hljs-selector-pseudo, .hljs-selector-attr) {
+  color: var(--syn-meta);
+}
+.md-body .hljs-deletion {
+  color: var(--danger);
+}
+.md-body .hljs-emphasis {
+  font-style: italic;
+}
+.md-body .hljs-strong {
+  font-weight: 650;
+}
+
+/* ---- Tables ---- */
+
+.md-body .md-table {
+  overflow-x: auto;
+  margin: 0 0 1em;
+}
+.md-body table {
+  border-collapse: collapse;
+  font-size: 0.94em;
+  line-height: 1.6;
+  font-variant-numeric: tabular-nums;
+}
+.md-body .md-table > table {
+  margin: 0;
+}
+.md-body :is(th, td) {
+  min-width: 3.5em;
+  overflow-wrap: break-word;
+  padding: 0.5em 0.95em;
+  border: 1px solid var(--border);
+  text-align: left;
+  vertical-align: top;
+}
+.md-body :is(th, td)[align='center'] {
+  text-align: center;
+}
+.md-body :is(th, td)[align='right'] {
+  text-align: right;
+}
+.md-body th {
+  background: var(--bg-side);
+  font-weight: 600;
+}
+
+/* ---- Images, diagrams, math ---- */
+
+.md-body :is(img, video, svg) {
+  max-width: 100%;
+}
+.md-body :is(img, video) {
+  height: auto;
+  border-radius: 4px;
+}
+.md-body img {
+  vertical-align: middle;
+}
+.md-preview img {
+  cursor: zoom-in;
+}
+.md-preview a img {
+  cursor: pointer;
+}
+.md-body .md-image-missing {
+  display: inline-block;
+  max-width: 100%;
+  box-sizing: border-box;
+  padding: 0.35em 0.8em;
+  border: 1px dashed var(--border);
+  border-radius: 4px;
+  color: var(--text-3);
+  font-size: 0.875em;
+}
+.md-zoom {
+  position: fixed;
+  z-index: 1000;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 32px;
+  background: color-mix(in srgb, var(--bg) 92%, transparent);
+  outline: none;
+  cursor: zoom-out;
+  -webkit-app-region: no-drag;
+}
+.md-zoom img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+
+.md-body .md-diagram {
+  overflow-x: auto;
+  margin: 0 0 1em;
+}
+.md-body .md-diagram > svg {
+  display: block;
+  height: auto;
+  margin: 0 auto;
+}
+.md-body .md-diagram-pending {
+  padding: 2em;
+  color: var(--text-3);
+  font-size: 0.875em;
+  text-align: center;
+}
+.md-body .md-diagram-error {
+  padding: 0.5em 0.9em;
+  border-radius: var(--radius);
+  background: color-mix(in srgb, var(--danger) 9%, transparent);
+  color: var(--danger);
+  font-size: 0.875em;
+}
+.md-body .md-diagram-error + pre,
+.md-body .md-diagram > svg + .md-diagram-error {
+  margin: 0.5em 0 0;
+}
+
+.md-body .md-math {
+  display: block;
+  overflow: auto hidden;
+  padding: 0.2em 0;
+}
+.md-body > .md-math {
+  margin: 0 0 1em;
+}
+.md-body .katex {
+  font-size: 1.12em;
+  text-autospace: no-autospace;
+}
+.md-body .katex-display {
+  margin: 0;
+}
+.md-body .katex-error {
+  color: var(--danger);
+}
+
+/* ---- Front matter, contents, details, footnotes ---- */
+
+.md-body .md-front-matter {
+  margin-bottom: 2em;
+  padding: 0.8em 1.1em;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  font-size: 0.875em;
+  line-height: 1.6;
+}
+.md-body .md-front-matter > div {
+  display: flex;
+  gap: 1em;
+  padding: 0.12em 0;
+}
+.md-body .md-front-matter dt {
+  flex: 0 0 7em;
+  color: var(--text-3);
+}
+.md-body .md-front-matter dd {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  white-space: pre-wrap;
+}
+
+.md-body .md-toc {
+  margin: 0 0 1.5em;
+}
+.md-body .md-toc ul {
+  margin: 0;
+  padding-left: 1.3em;
+  list-style: none;
+}
+.md-body .md-toc > ul {
+  padding-left: 0;
+}
+.md-body .md-toc li {
+  margin: 0;
+}
+.md-body .md-toc a {
+  text-decoration: none;
+}
+.md-body .md-toc a:hover {
+  text-decoration: underline;
+}
+
+.md-body details {
+  padding: 0.6em 1em;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+.md-body summary {
+  font-weight: 600;
+  cursor: pointer;
+}
+.md-body details[open] > summary {
+  margin-bottom: 0.6em;
+}
+
+.md-body .md-footnote-ref a {
+  padding: 0 0.1em;
+  text-decoration: none;
+}
+.md-body .md-footnotes {
+  margin-top: 3em;
+  padding-top: 1.2em;
+  border-top: 1px solid var(--border);
+  color: var(--text-2);
+  font-size: 0.875em;
+}
+.md-body .md-footnote-back {
+  text-decoration: none;
+}
+
+/* ---- Export and print ---- */
+
+.md-export {
+  margin: 0;
+  background: var(--bg);
+}
+.md-export > .md-body {
+  padding: 48px 24px 96px;
+}
+.md-export .md-body pre,
+.md-export .md-body pre code {
+  width: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+@media print {
+  .md-export > .md-body {
+    max-width: none;
+    padding: 0;
+    font-size: 14px;
+    line-height: 1.65;
+  }
+  .md-body {
+    print-color-adjust: exact;
+    orphans: 3;
+    widows: 3;
+  }
+  .md-body :is(h1, h2, h3, h4, h5, h6, .md-alert-title, .md-code-lang, summary) {
+    break-after: avoid;
+  }
+  .md-body :is(tr, img, svg, .md-diagram, .md-math, .md-image-missing, .md-front-matter) {
+    break-inside: avoid;
+  }
+  .md-body thead {
+    display: table-header-group;
+  }
+  .md-body :is(.md-table, .md-diagram, .md-math) {
+    overflow: visible;
+  }
+  .md-body .md-diagram > svg {
+    min-width: 0 !important;
+  }
+  /* A closed <details> would lose its content on paper. */
+  .md-body details::details-content {
+    display: block;
+    height: auto;
+    content-visibility: visible;
+  }
+}

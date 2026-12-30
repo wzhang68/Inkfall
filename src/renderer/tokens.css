@@ -1,0 +1,27 @@
+/* Design tokens. Every colour in the app comes from here. The theme is <html data-theme="light|dark">. */
+:root {
+  --font-ui: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Helvetica Neue", "Segoe UI", "Microsoft YaHei UI", "Microsoft YaHei", sans-serif;
+  --font-prose: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Helvetica Neue", "Segoe UI", "Microsoft YaHei UI", "Microsoft YaHei", sans-serif;
+  --font-mono: "SF Mono", ui-monospace, Menlo, "Cascadia Mono", Consolas, "PingFang SC", "Microsoft YaHei UI", monospace;
+  --radius: 6px;
+}
+:root, :root[data-theme="light"] {
+  color-scheme: light;
+  --bg: #ffffff; --bg-side: #f5f6f7; --bg-raised: #ffffff; --bg-code: #f4f5f7;
+  --bg-hover: rgba(20, 30, 45, .06); --bg-active: rgba(20, 30, 45, .1);
+  --text: #1f2328; --text-2: #59636e; --text-3: #818b98;
+  --border: #dfe2e6; --accent: #0f6cbd; --accent-soft: rgba(15, 108, 189, .12); --selection: rgba(15, 108, 189, .22);
+  --danger: #c4314b; --warn: #9a6700; --ok: #1a7f37; --purple: #7d4bc3;
+  --shadow: 0 10px 34px rgba(15, 25, 40, .18), 0 0 0 1px rgba(15, 25, 40, .07);
+  --syn-keyword: #a626a4; --syn-string: #2f7d32; --syn-number: #b35c00; --syn-comment: #7b8490; --syn-func: #0f62c4; --syn-type: #a05a00; --syn-meta: #6e7781;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #1c1e21; --bg-side: #232629; --bg-raised: #2a2d31; --bg-code: #262a2e;
+  --bg-hover: rgba(255, 255, 255, .06); --bg-active: rgba(255, 255, 255, .11);
+  --text: #dfe2e6; --text-2: #a2a9b2; --text-3: #7a828c;
+  --border: #363a3f; --accent: #6cb2f5; --accent-soft: rgba(108, 178, 245, .16); --selection: rgba(108, 178, 245, .28);
+  --danger: #f0768b; --warn: #d9a63a; --ok: #5fbf77; --purple: #bd97ee;
+  --shadow: 0 12px 38px rgba(0, 0, 0, .5), 0 0 0 1px rgba(255, 255, 255, .08);
+  --syn-keyword: #d18be0; --syn-string: #8fc98a; --syn-number: #e0a46c; --syn-comment: #7f8893; --syn-func: #79b8f8; --syn-type: #e3c078; --syn-meta: #9aa3ad;
+}
