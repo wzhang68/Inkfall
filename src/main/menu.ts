@@ -1,5 +1,6 @@
 import { app, Menu, type MenuItemConstructorOptions } from 'electron'
 import { basename, dirname } from 'node:path'
+import { APP_NAME } from '@shared/appName'
 import type { AppCommand } from '@shared/types'
 
 interface MenuActions {
@@ -28,10 +29,10 @@ export function menuTemplate(
     click: () => actions.command(cmd)
   })
   const settings = item('设置…', 'app.settings', 'Cmd+,')
-  const about: MenuItemConstructorOptions = { label: '关于 MD Viewer', role: 'about' }
+  const about: MenuItemConstructorOptions = { label: `关于${APP_NAME}`, role: 'about' }
 
   const appMenu: MenuItemConstructorOptions = {
-    label: 'MD Viewer',
+    label: APP_NAME,
     submenu: [
       about,
       separator,
@@ -39,11 +40,11 @@ export function menuTemplate(
       separator,
       { label: '服务', role: 'services' },
       separator,
-      { label: '隐藏 MD Viewer', role: 'hide' },
+      { label: `隐藏${APP_NAME}`, role: 'hide' },
       { label: '隐藏其他', role: 'hideOthers' },
       { label: '全部显示', role: 'unhide' },
       separator,
-      { label: '退出 MD Viewer', role: 'quit' }
+      { label: `退出${APP_NAME}`, role: 'quit' }
     ]
   }
 

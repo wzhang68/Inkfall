@@ -1,3 +1,4 @@
+import { APP_NAME } from '@shared/appName'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { app, BrowserWindow, dialog, nativeTheme, screen, type IpcMainEvent, type IpcMainInvokeEvent } from 'electron'
@@ -127,7 +128,7 @@ export class MainWindow {
       minWidth: MIN_SIZE.width,
       minHeight: MIN_SIZE.height,
       show: false,
-      title: 'MD Viewer',
+      title: APP_NAME,
       ...(isMac
         ? { titleBarStyle: 'hiddenInset', trafficLightPosition: { x: 16, y: 16 } }
         : { titleBarStyle: 'hidden', titleBarOverlay: windowButtons() }),

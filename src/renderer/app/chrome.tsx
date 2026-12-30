@@ -1,3 +1,4 @@
+import { APP_NAME } from '@shared/appName'
 import { baseName, dirName } from '@shared/paths'
 import { keyLabel } from './keyLabel'
 import { app } from './instance'
@@ -53,7 +54,7 @@ export function Welcome() {
   return (
     <div className="welcome">
       <div className="welcome-inner">
-        <h1>MD Viewer</h1>
+        <h1>{APP_NAME}</h1>
         <p>把 Markdown 文件或文件夹拖进窗口，或者：</p>
         <div className="welcome-actions">
           <button className="btn primary" onClick={() => app.run('file.open')}>打开文件 <kbd>{keyLabel('⌘O')}</kbd></button>

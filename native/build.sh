@@ -5,4 +5,4 @@ cd "$(dirname "$0")"
 mkdir -p build
 swiftc -O -swift-version 5 -target arm64-apple-macos13.0 dictation.swift -o build/mdv-dictation \
   -Xlinker -sectcreate -Xlinker __TEXT -Xlinker __info_plist -Xlinker Info.plist
-codesign --force --sign - --identifier com.mdviewer.app.dictation build/mdv-dictation
+codesign --force --sign - --identifier io.github.wzhang68.inkfall.dictation build/mdv-dictation

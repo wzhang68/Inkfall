@@ -1,4 +1,4 @@
-// Speech-to-text helper for MD Viewer. One process per dictation session.
+// Speech-to-text helper for Inkfall. One process per dictation session.
 // argv: <language>. stdin: "stop" finishes, "cancel" or EOF aborts.
 // stdout: one JSON object per line, see DictationEvent in src/shared/types.ts.
 import AVFoundation

@@ -7,7 +7,7 @@ import { app, BrowserWindow } from 'electron'
 const LOAD_TIMEOUT_MS = 20_000
 
 export async function renderPdf(html: string): Promise<Uint8Array> {
-  const dir = await mkdtemp(join(app.getPath('temp'), 'md-viewer-export-'))
+  const dir = await mkdtemp(join(app.getPath('temp'), 'inkfall-export-'))
   let win: BrowserWindow | null = null
   try {
     const file = join(dir, 'document.html')

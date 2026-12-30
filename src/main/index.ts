@@ -1,22 +1,26 @@
 import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { app, nativeTheme, protocol, session } from 'electron'
+import { APP_NAME } from '@shared/appName'
 import { ASSET_SCHEME, type AppCommand } from '@shared/types'
 import { AccessControl } from './access'
 import { serveAsset } from './asset'
 import { registerIpc } from './ipc'
 import { isDirectory, pathsFromArgv } from './launch'
 import { installMenu } from './menu'
+import { adoptOldData } from './migrate'
 import { RecentFiles } from './recent'
 import { JsonStore, pathList, validateSettings, validateStoredSession } from './store'
 import { MainWindow } from './window'
 
-app.setName('MD Viewer')
+app.setName('Inkfall')
 // Same id as the installer's shortcut, so that Windows groups windows under the pinned icon.
-if (process.platform === 'win32') app.setAppUserModelId('com.mdviewer.app')
+if (process.platform === 'win32') app.setAppUserModelId('io.github.wzhang68.inkfall')
 if (process.env.MDV_USER_DATA) {
   mkdirSync(process.env.MDV_USER_DATA, { recursive: true })
   app.setPath('userData', process.env.MDV_USER_DATA)
+} else {
+  adoptOldData(join(app.getPath('appData'), 'MD Viewer'), app.getPath('userData'))
 }
 
 if (app.requestSingleInstanceLock()) run()
@@ -75,7 +79,7 @@ function run(): void {
   })
 
   void app.whenReady().then(async () => {
-    app.setAboutPanelOptions({ applicationName: 'MD Viewer', applicationVersion: app.getVersion() })
+    app.setAboutPanelOptions({ applicationName: APP_NAME, applicationVersion: app.getVersion() })
     const { defaultSession } = session
     defaultSession.setPermissionRequestHandler((_wc, permission, callback) => {
       callback(permission === 'clipboard-sanitized-write')

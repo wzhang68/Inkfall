@@ -1,3 +1,4 @@
+import { APP_NAME } from '@shared/appName'
 import type { Api, AppCommand, DictationEvent, EditorCommand, FileData, SearchHit, SessionTab, Settings, TreeNode, ViewMode } from '@shared/types'
 import type { CursorInfo, EditorHandle } from '../editor/types'
 import type { CountWords, ExportDocument, ExtractOutline, PreviewHandle, RichText, ToggleTask } from '../preview/types'
@@ -161,7 +162,7 @@ export class Controller {
 
   private updateTitle(): void {
     const d = this.activeDoc
-    this.api.setTitle({ title: d?.name ?? 'MD Viewer', path: d?.path ?? null, dirty: d?.dirty ?? false })
+    this.api.setTitle({ title: d?.name ?? APP_NAME, path: d?.path ?? null, dirty: d?.dirty ?? false })
   }
 
   private watch(): void {

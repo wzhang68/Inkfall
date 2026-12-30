@@ -1,6 +1,6 @@
 {
-  "name": "md-viewer",
-  "productName": "MD Viewer",
+  "name": "inkfall",
+  "productName": "Inkfall",
   "version": "0.5.0",
   "description": "A fast, friendly Markdown viewer and editor",
   "private": true,
@@ -59,8 +59,8 @@
     }
   },
   "build": {
-    "appId": "com.mdviewer.app",
-    "productName": "MD Viewer",
+    "appId": "io.github.wzhang68.inkfall",
+    "productName": "Inkfall",
     "files": [
       "out/**"
     ],
@@ -78,7 +78,8 @@
       "minimumSystemVersion": "13.0",
       "extendInfo": {
         "NSMicrophoneUsageDescription": "语音输入需要使用麦克风。",
-        "NSSpeechRecognitionUsageDescription": "语音输入使用苹果的语音识别把说的话转成文字。"
+        "NSSpeechRecognitionUsageDescription": "语音输入使用苹果的语音识别把说的话转成文字。",
+        "LSHasLocalizedDisplayName": true
       },
       "binaries": [
         "Contents/Resources/mdv-dictation"
@@ -87,12 +88,17 @@
         {
           "from": "native/build/mdv-dictation",
           "to": "mdv-dictation"
+        },
+        {
+          "from": "build/zh_CN.lproj",
+          "to": "zh_CN.lproj"
         }
       ],
       "electronLanguages": [
         "zh_CN",
         "en"
-      ]
+      ],
+      "artifactName": "Inkfall-${version}-mac-${arch}.${ext}"
     },
     "fileAssociations": [
       {
@@ -129,8 +135,9 @@
         "zh_CN",
         "en_US"
       ],
-      "shortcutName": "MD Viewer",
-      "artifactName": "MD Viewer Setup ${version}.${ext}"
+      "shortcutName": "落墨 Inkfall",
+      "artifactName": "Inkfall-${version}-windows-x64-setup.${ext}",
+      "uninstallDisplayName": "落墨 Inkfall ${version}"
     }
   },
   "author": "wzhang68"
