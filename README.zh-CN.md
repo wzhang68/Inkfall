@@ -41,10 +41,26 @@ macOS 和 Windows 上的 Markdown 阅读和编辑器。能写、能画，macOS �
 | macOS | 13 或更高版本，Apple 芯片 | `Inkfall-*-mac-arm64.dmg` |
 | Windows | 64 位（尚未在真机上测试） | `Inkfall-*-windows-x64-setup.exe` |
 
-安装包没有开发者签名，第一次打开会被系统拦住：
+### 第一次打开
 
-- **macOS**：先双击一次，再到“系统设置 → 隐私与安全性”点“仍要打开”。
-- **Windows**：点“更多信息”，再点“仍要运行”。
+安装包没有开发者签名，第一次打开会被系统拦住。安装新版本后可能需要再做一次。
+
+**macOS** 会提示 Apple 无法验证“Inkfall”是否包含恶意软件（*Apple could not verify “Inkfall” is free of malware…*）。凡是从网上下载、没有经过苹果公证的软件都会这样提示，并不是检测到了病毒。
+
+1. 把 Inkfall 拖进“应用程序”，然后双击打开。出现提示时点“完成”，不要点“移到废纸篓”。
+2. 打开“系统设置 → 隐私与安全性”，往下滚到“安全性”。
+3. 在 Inkfall 被阻止的那条说明旁边，点“仍要打开”。
+4. 输入密码或用触控 ID 确认，如果再次询问，再点一次“仍要打开”。
+
+如果没看到这个按钮，再双击一次 Inkfall，然后马上回来看；按钮只在尝试打开后的一段时间内显示。
+
+也可以不做上面的步骤，在“终端”里去掉下载标记。请只对从本项目 [Releases](https://github.com/wzhang68/Inkfall/releases) 页面下载的 App 这样做：
+
+```sh
+xattr -dr com.apple.quarantine /Applications/Inkfall.app
+```
+
+**Windows**：出现 SmartScreen 提示时，点“更多信息”，再点“仍要运行”。
 
 ## 架构
 

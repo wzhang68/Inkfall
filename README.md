@@ -41,10 +41,26 @@ Get the installer from [Releases](https://github.com/wzhang68/Inkfall/releases/l
 | macOS | 13 or later, Apple silicon | `Inkfall-*-mac-arm64.dmg` |
 | Windows | 64-bit (not yet tested on a real PC) | `Inkfall-*-windows-x64-setup.exe` |
 
-The installers are not signed with a developer certificate, so the system blocks the first launch:
+### First launch
 
-- **macOS**: double-click the app once, then go to System Settings → Privacy & Security and click **Open Anyway**.
-- **Windows**: click **More info**, then **Run anyway**.
+The installers are not signed with a developer certificate, so the system blocks the first launch. You may have to repeat these steps after installing a new version.
+
+**macOS** says: *Apple could not verify “Inkfall” is free of malware that may harm your Mac or compromise your privacy.* This appears for every downloaded app that Apple has not notarized; it does not mean that malware was found.
+
+1. Drag Inkfall into Applications and double-click it. When the message appears, click **Done**, not **Move to Trash**.
+2. Open **System Settings → Privacy & Security** and scroll down to **Security**.
+3. Next to the note that Inkfall was blocked, click **Open Anyway**.
+4. Confirm with your password or Touch ID, and click **Open Anyway** again if asked.
+
+If the button is missing, double-click Inkfall once more and look again right away; it is only shown for a while after an attempt.
+
+Instead of these steps, you can remove the download mark in Terminal. Do this only for a copy that you got from the [Releases](https://github.com/wzhang68/Inkfall/releases) page of this project:
+
+```sh
+xattr -dr com.apple.quarantine /Applications/Inkfall.app
+```
+
+**Windows**: when SmartScreen appears, click **More info**, then **Run anyway**.
 
 ## Architecture
 
