@@ -16,6 +16,22 @@ The interface is available in English, 中文, 日本語, 한국어 and Español
 - **Export**: PDF, HTML, or copy as rich text
 - **Focused writing**: focus mode, typewriter mode and a dark theme
 
+## Screenshots
+
+Each picture shows the app in English, Japanese, Korean and Spanish.
+
+**Editor, live preview and word count**
+
+![Editor with search panel, live preview and word count in four languages](docs/images/editor.png)
+
+**Drawing tool**
+
+![Drawing tool with a flowchart, its preview and its Mermaid code in four languages](docs/images/drawing.png)
+
+**Settings**
+
+![Settings dialog in four languages](docs/images/settings.png)
+
 ## Download
 
 Get the installer from [Releases](https://github.com/wzhang68/Inkfall/releases/latest):

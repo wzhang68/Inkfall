@@ -16,6 +16,22 @@ macOS 和 Windows 上的 Markdown 阅读和编辑器。能写、能画，macOS �
 - **导出**：PDF、HTML，或复制为富文本
 - **专注写作**：专注模式、打字机模式、深色主题
 
+## 截图
+
+每张图依次是英文、日文、韩文和西班牙文界面。
+
+**编辑、实时预览和字数统计**
+
+![四种语言的编辑界面，带查找栏、实时预览和字数统计](docs/images/editor.png)
+
+**画图工具**
+
+![四种语言的画图工具，带流程图、预览和 Mermaid 代码](docs/images/drawing.png)
+
+**设置**
+
+![四种语言的设置窗口](docs/images/settings.png)
+
 ## 下载
 
 到 [Releases](https://github.com/wzhang68/Inkfall/releases/latest) 下载安装包：
